@@ -3,7 +3,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-import Semana_14_Entrega_2.backend.auth_service as auth_service
+import auth_service
 import backend_api
 import gateway
 

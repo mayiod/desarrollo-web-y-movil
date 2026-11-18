@@ -1,0 +1,46 @@
+INFO:     Started server process [1]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8100 (Press CTRL+C to quit)
+INFO:     172.18.0.1:57368 - "GET /health HTTP/1.1" 200 OK
+2026-11-18 00:49:16 [INFO] [auth-service] POST /login recibido para usuario 'ana'
+2026-11-18 00:49:16 [INFO] [auth-service] Credenciales VALIDAS para 'ana': user_id=USR-001 roles=['user']; sesion creada por 900 s (token a003f701...)
+INFO:     172.18.0.7:38070 - "POST /login HTTP/1.1" 200 OK
+2026-11-18 00:49:16 [INFO] [auth-service] POST /introspect recibido del API Gateway (token a003f701...)
+2026-11-18 00:49:16 [INFO] [auth-service] X-Gateway-Auth-Secret del API Gateway validado correctamente
+2026-11-18 00:49:16 [INFO] [auth-service] Introspeccion: token a003f701... ACTIVO -> user_id=USR-001 username=ana roles=['user']
+INFO:     172.18.0.7:38072 - "POST /introspect HTTP/1.1" 200 OK
+2026-11-18 00:49:16 [INFO] [auth-service] POST /introspect recibido del API Gateway (token a003f701...)
+2026-11-18 00:49:16 [INFO] [auth-service] X-Gateway-Auth-Secret del API Gateway validado correctamente
+2026-11-18 00:49:16 [INFO] [auth-service] Introspeccion: token a003f701... ACTIVO -> user_id=USR-001 username=ana roles=['user']
+INFO:     172.18.0.7:38074 - "POST /introspect HTTP/1.1" 200 OK
+2026-11-18 00:49:16 [INFO] [auth-service] POST /introspect recibido del API Gateway (token a003f701...)
+2026-11-18 00:49:16 [INFO] [auth-service] X-Gateway-Auth-Secret del API Gateway validado correctamente
+2026-11-18 00:49:16 [INFO] [auth-service] Introspeccion: token a003f701... ACTIVO -> user_id=USR-001 username=ana roles=['user']
+INFO:     172.18.0.7:38084 - "POST /introspect HTTP/1.1" 200 OK
+2026-11-18 00:49:47 [INFO] [auth-service] POST /login recibido para usuario 'ana'
+2026-11-18 00:49:47 [INFO] [auth-service] Credenciales VALIDAS para 'ana': user_id=USR-001 roles=['user']; sesion creada por 900 s (token 43e96713...)
+INFO:     172.18.0.7:48456 - "POST /login HTTP/1.1" 200 OK
+2026-11-18 00:49:47 [INFO] [auth-service] POST /introspect recibido del API Gateway (token 43e96713...)
+2026-11-18 00:49:47 [INFO] [auth-service] X-Gateway-Auth-Secret del API Gateway validado correctamente
+2026-11-18 00:49:47 [INFO] [auth-service] Introspeccion: token 43e96713... ACTIVO -> user_id=USR-001 username=ana roles=['user']
+INFO:     172.18.0.7:48464 - "POST /introspect HTTP/1.1" 200 OK
+2026-11-18 00:49:47 [INFO] [auth-service] POST /introspect recibido del API Gateway (token 43e96713...)
+2026-11-18 00:49:47 [INFO] [auth-service] X-Gateway-Auth-Secret del API Gateway validado correctamente
+2026-11-18 00:49:47 [INFO] [auth-service] Introspeccion: token 43e96713... ACTIVO -> user_id=USR-001 username=ana roles=['user']
+INFO:     172.18.0.7:48480 - "POST /introspect HTTP/1.1" 200 OK
+2026-11-18 00:49:51 [INFO] [auth-service] POST /login recibido para usuario 'ana'
+2026-11-18 00:49:51 [INFO] [auth-service] Credenciales VALIDAS para 'ana': user_id=USR-001 roles=['user']; sesion creada por 900 s (token ef414710...)
+INFO:     172.18.0.7:56350 - "POST /login HTTP/1.1" 200 OK
+2026-11-18 00:49:51 [INFO] [auth-service] POST /introspect recibido del API Gateway (token ef414710...)
+2026-11-18 00:49:51 [INFO] [auth-service] X-Gateway-Auth-Secret del API Gateway validado correctamente
+2026-11-18 00:49:51 [INFO] [auth-service] Introspeccion: token ef414710... ACTIVO -> user_id=USR-001 username=ana roles=['user']
+INFO:     172.18.0.7:56364 - "POST /introspect HTTP/1.1" 200 OK
+2026-11-18 00:49:51 [INFO] [auth-service] POST /introspect recibido del API Gateway (token ef414710...)
+2026-11-18 00:49:51 [INFO] [auth-service] X-Gateway-Auth-Secret del API Gateway validado correctamente
+2026-11-18 00:49:51 [INFO] [auth-service] Introspeccion: token ef414710... ACTIVO -> user_id=USR-001 username=ana roles=['user']
+INFO:     172.18.0.7:56366 - "POST /introspect HTTP/1.1" 200 OK
+2026-11-18 00:50:00 [INFO] [auth-service] POST /introspect recibido del API Gateway (token ef414710...)
+2026-11-18 00:50:00 [INFO] [auth-service] X-Gateway-Auth-Secret del API Gateway validado correctamente
+2026-11-18 00:50:00 [INFO] [auth-service] Introspeccion: token ef414710... ACTIVO -> user_id=USR-001 username=ana roles=['user']
+INFO:     172.18.0.7:56380 - "POST /introspect HTTP/1.1" 200 OK

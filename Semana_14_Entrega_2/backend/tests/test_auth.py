@@ -3,8 +3,8 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-import Semana_14_Entrega_2.backend.auth_service as auth_service
-from Semana_14_Entrega_2.backend.auth_service import app
+import auth_service
+from auth_service import app
 
 SECRET = {"X-Gateway-Auth-Secret": "test-auth-secret"}
 client = TestClient(app)

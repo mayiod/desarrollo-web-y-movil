@@ -204,4 +204,91 @@ document.addEventListener('DOMContentLoaded', () => {
         cartItems.splice(index, 1);
         updateCartUI();
     };
+
+    // --- Integración con el API Gateway ---
+    // Todas estas llamadas aparecen en la pestaña Network apuntando a http://localhost:8000
+    const apiStatus = document.getElementById('api-status');
+    const apiUser = document.getElementById('api-user');
+    const apiResult = document.getElementById('api-result');
+    const apiLoadBtn = document.getElementById('api-load');
+    const loginForm = document.getElementById('loginForm');
+    const loginStatus = document.getElementById('login-status');
+
+    const setApiStatus = (texto, clase) => {
+        if (!apiStatus) return;
+        apiStatus.textContent = texto;
+        apiStatus.className = `badge ${clase}`;
+    };
+
+    const mostrarSesion = (usuario) => {
+        if (usuario) {
+            setApiStatus('conectado', 'bg-success');
+            if (apiUser) {
+                apiUser.textContent = `Sesión: ${usuario.username} (roles: ${usuario.roles.join(', ')})`;
+            }
+        } else {
+            setApiStatus('sin sesión', 'bg-warning text-dark');
+            if (apiUser) apiUser.textContent = 'Inicia sesión para consultar el catálogo';
+        }
+    };
+
+    const consultarCatalogo = async () => {
+        if (apiResult) {
+            apiResult.innerHTML = '<li>Consultando GET /api/products en el API Gateway...</li>';
+        }
+        try {
+            const data = await window.FrioApi.products();
+            const productos = data.products || [];
+            if (apiResult) {
+                apiResult.innerHTML = `<li><strong>${productos.length} productos</strong> recibidos vía API Gateway (Gateway -> Auth Service -> Backend -> SQLite).</li>`;
+                productos.slice(0, 4).forEach((producto) => {
+                    const item = document.createElement('li');
+                    item.textContent = `${producto.name} — $${producto.price.toLocaleString('es-CL')} CLP (stock ${producto.stock_kg} kg)`;
+                    apiResult.appendChild(item);
+                });
+            }
+            setApiStatus('conectado', 'bg-success');
+        } catch (error) {
+            if (apiResult) {
+                apiResult.innerHTML = `<li class="text-danger">No se pudo consultar el catálogo: ${error.message}</li>`;
+            }
+            setApiStatus('sin sesión', 'bg-warning text-dark');
+        }
+    };
+
+    if (window.FrioApi) {
+        // Prueba de sesión al cargar: deja en Network la llamada al Gateway
+        window.FrioApi.me()
+            .then((usuario) => mostrarSesion(usuario))
+            .catch(() => mostrarSesion(null));
+    }
+
+    if (loginForm) {
+        loginForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+
+            if (loginStatus) loginStatus.textContent = 'Autenticando contra el API Gateway...';
+            try {
+                await window.FrioApi.login(username, password);
+                const usuario = await window.FrioApi.me();
+                mostrarSesion(usuario);
+                if (loginStatus) {
+                    loginStatus.innerHTML = '<span class="text-success">Sesión iniciada: cookie HttpOnly recibida del Gateway.</span>';
+                }
+                closeModal(loginModal);
+                await consultarCatalogo();
+            } catch (error) {
+                if (loginStatus) {
+                    loginStatus.innerHTML = `<span class="text-danger">${error.message}</span>`;
+                }
+                mostrarSesion(null);
+            }
+        });
+    }
+
+    if (apiLoadBtn) {
+        apiLoadBtn.addEventListener('click', consultarCatalogo);
+    }
 });

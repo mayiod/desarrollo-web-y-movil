@@ -7,6 +7,10 @@ import time
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
+from log_setup import get_logger
+
+logger = get_logger("auth-service")
+
 app = FastAPI(title="Auth Service - Frío Natural")
 
 AUTH_INTROSPECTION_SECRET = os.getenv("AUTH_INTROSPECTION_SECRET")
@@ -60,7 +64,13 @@ def verify_password(password: str, stored: str) -> bool:
 
 def verify_gateway_secret(received: str):
     if not secrets.compare_digest(received, AUTH_INTROSPECTION_SECRET):
+        logger.warning("Gateway no autorizado: X-Gateway-Auth-Secret invalido -> 403")
         raise HTTPException(status_code=403, detail="Secreto de Gateway invalido")
+    logger.info("X-Gateway-Auth-Secret del API Gateway validado correctamente")
+
+
+def _token_corto(token: str) -> str:
+    return f"{token[:8]}..." if token else "(vacio)"
 
 
 @app.get("/health")
@@ -70,11 +80,13 @@ def health():
 
 @app.post("/login")
 def login(request: LoginRequest):
+    logger.info("POST /login recibido para usuario '%s'", request.username)
     user = USERS.get(request.username)
     # Se verifica siempre un hash para no revelar si el usuario existe por tiempo de respuesta
     stored = user["password_hash"] if user else USERS["ana"]["password_hash"]
     valid = verify_password(request.password, stored)
     if not user or not valid:
+        logger.warning("Credenciales INVALIDAS para '%s' -> 401", request.username)
         raise HTTPException(status_code=401, detail="Credenciales invalidas")
 
     token = secrets.token_hex(32)
@@ -84,18 +96,36 @@ def login(request: LoginRequest):
         "roles": user["roles"],
         "expires_at": time.time() + SESSION_SECONDS,
     }
+    logger.info(
+        "Credenciales VALIDAS para '%s': user_id=%s roles=%s; sesion creada por %s s (token %s)",
+        request.username,
+        user["user_id"],
+        user["roles"],
+        SESSION_SECONDS,
+        _token_corto(token),
+    )
     return {"access_token": token, "token_type": "bearer", "expires_in": SESSION_SECONDS}
 
 
 @app.post("/introspect")
 def introspect(request: TokenRequest, x_gateway_auth_secret: str = Header(default="")):
+    logger.info("POST /introspect recibido del API Gateway (token %s)", _token_corto(request.token))
     verify_gateway_secret(x_gateway_auth_secret)
     session = SESSIONS.get(request.token)
     if session and session["expires_at"] < time.time():
         SESSIONS.pop(request.token, None)
         session = None
+        logger.info("Introspeccion: token %s expirado y eliminado", _token_corto(request.token))
     if session is None:
+        logger.warning("Introspeccion: token %s NO activo -> active=false", _token_corto(request.token))
         return {"active": False}
+    logger.info(
+        "Introspeccion: token %s ACTIVO -> user_id=%s username=%s roles=%s",
+        _token_corto(request.token),
+        session["user_id"],
+        session["username"],
+        session["roles"],
+    )
     return {
         "active": True,
         "user_id": session["user_id"],
@@ -106,6 +136,12 @@ def introspect(request: TokenRequest, x_gateway_auth_secret: str = Header(defaul
 
 @app.post("/logout")
 def logout(request: TokenRequest, x_gateway_auth_secret: str = Header(default="")):
+    logger.info("POST /logout recibido del API Gateway (token %s)", _token_corto(request.token))
     verify_gateway_secret(x_gateway_auth_secret)
-    SESSIONS.pop(request.token, None)
+    revoked = SESSIONS.pop(request.token, None) is not None
+    logger.info(
+        "Logout: token %s %s",
+        _token_corto(request.token),
+        "revocado" if revoked else "no existia en SESSIONS",
+    )
     return {"message": "Sesion cerrada"}

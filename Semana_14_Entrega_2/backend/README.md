@@ -1,31 +1,62 @@
 # Backend Frío Natural (Entrega 2)
 
-Backend con los datos de la página simulada (Semana 7 Entrega 1): 11 productos (6 helados, 5 paletas), datos de la empresa y pedidos. **No está integrado al frontend todavía.**
+Backend con los datos de la página (Semana 7 Entrega 1): 11 productos (6 helados, 5 paletas), datos de la empresa y pedidos. **El frontend ya está integrado**: se sirve en su propio contenedor (nginx :8080) y llama al API Gateway (:8000).
 
 ## Arquitectura
 
 ```
-Cliente --cookie--> API Gateway :8000 --> Auth Service :8100  (login, introspect, logout)
-                         |--> Vault :8200                       (secretos)
-                         '--> Backend API :9000 --> SQLite      (productos, pedidos)
+Cliente --> Frontend nginx :8080 --HTTP/CORS--> API Gateway :8000 --> Auth Service :8100  (login, introspect, logout)
+                                                       |--> Vault :8200                       (secretos)
+                                                       |--> Backend API :9000 --> SQLite      (productos, pedidos)
+                                                       '--> GraphQL Service :8050 --> Backend API
 ```
 
 | Archivo | Rol |
 |---|---|
+| `../frontend/Dockerfile` | Contenedor Frontend (nginx, puerto 8080) |
+| `../frontend/js/api.js` | Cliente JS que llama al API Gateway (`http://localhost:8000`) |
 | `auth_service.py` | Usuarios (hash PBKDF2), sesiones de 15 min, introspección, logout |
 | `gateway.py` | Valida cookie `HttpOnly`, autoriza por rol, propaga identidad al backend |
 | `backend_api.py` | Lógica de negocio y datos |
 | `database.py` | SQLite según el diagrama ER de la Semana 4 (`flavors`, `pedidos`, `detalle_pedido`) |
+| `log_setup.py` | Formato único de logs de los contenedores |
 | `data/productos.json` | Productos tal como aparecen en la página |
 | `data/empresa.json` | Contacto, despacho y reembolsos (páginas legales) |
 
 ## Ejecutar
 
+Desde la raíz del proyecto o desde esta carpeta (`backend`):
+
 ```
 docker compose up --build
 ```
 
-Vault y sus secretos se cargan solos (`vault-init`). Los valores de laboratorio están en `.env.example`.
+- Frontend: http://localhost:8080
+- API Gateway: http://localhost:8000
+- Auth Service: http://localhost:8100
+- Backend: http://localhost:9000
+- Vault: http://localhost:8200
+
+Vault y sus secretos se cargan solos (`vault-init`).
+
+## Logs de la demo
+
+Cada contenedor imprime en stdout con el nombre del servicio, por ejemplo:
+
+```
+2026-11-17 20:10:03 [INFO] [api-gateway] Vault: secretos recibidos OK -> ...
+2026-11-17 20:10:03 [INFO] [auth-service] Introspeccion: token ... ACTIVO -> user_id=USR-001 ...
+2026-11-17 20:10:03 [INFO] [backend-api] Secreto de Gateway VALIDO en GET /products -> llamada permitida
+2026-11-17 20:10:03 [INFO] [persistencia] DB -> SELECT * FROM flavors WHERE 1=1 ORDER BY id
+```
+
+```
+docker logs api-gateway --tail 80
+docker logs auth-service --tail 80
+docker logs backend-api --tail 80
+```
+
+El detalle paso a paso de las 5 evidencias está en `../EVIDENCIAS.md`.
 
 ## Usuarios de prueba
 

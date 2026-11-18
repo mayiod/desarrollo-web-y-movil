@@ -25,7 +25,7 @@ class OrderDetail:
 @strawberry.type
 class OrderSummary:
     id: int
-    user_id: int
+    user_id: str
     total: int
     estado: str
     detalles: List[OrderDetail]

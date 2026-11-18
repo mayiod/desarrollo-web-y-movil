@@ -1,4 +1,14 @@
 services:
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - api-gateway
+
   vault-dev:
     image: hashicorp/vault
     container_name: vault-dev
@@ -43,6 +53,7 @@ services:
     environment:
       INTERNAL_GATEWAY_SECRET: ${BACKEND_SHARED_SECRET:-gateway-api-secret-456}
       DB_PATH: /data/frio_natural.db
+      GRPC_ANALYTICS_HOST: analytics-service:50051
     volumes:
       - backend-data:/data
     command: uvicorn backend_api:app --host 0.0.0.0 --port 9000
@@ -57,6 +68,7 @@ services:
       VAULT_TOKEN: ${VAULT_TOKEN:-dev-only-token}
       BACKEND_URL: http://backend-api:9000
       AUTH_URL: http://auth-service:8100
+      CORS_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
     depends_on:
       vault-init:
         condition: service_completed_successfully
@@ -72,7 +84,7 @@ services:
       command: uvicorn graphql_service:app --host 0.0.0.0 --port 8050
       environment:
         - BACKEND_URL=http://backend-api:9000
-        - INTERNAL_GATEWAY_SECRET=${INTERNAL_GATEWAY_SECRET:-super-secret-backend}
+        - INTERNAL_GATEWAY_SECRET=${BACKEND_SHARED_SECRET:-gateway-api-secret-456}
       networks:
         - default
       depends_on:

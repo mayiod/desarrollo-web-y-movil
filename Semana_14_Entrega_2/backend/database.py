@@ -10,6 +10,10 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
+from log_setup import get_logger
+
+logger = get_logger("persistencia")
+
 BASE_DIR = Path(__file__).parent
 DB_PATH = os.getenv("DB_PATH", str(BASE_DIR / "data" / "frio_natural.db"))
 
@@ -56,11 +60,18 @@ def get_conn():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    # Cada consulta/escritura queda en el log del contenedor backend-api
+    conn.set_trace_callback(_log_sql)
     try:
         yield conn
         conn.commit()
     finally:
         conn.close()
+
+
+def _log_sql(statement: str) -> None:
+    """Registra la sentencia SQL ejecutada (con sus valores) en el log del backend."""
+    logger.info("DB -> %s", " ".join(statement.split()))
 
 
 def load_json(nombre: str):

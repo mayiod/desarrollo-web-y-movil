@@ -9,7 +9,7 @@ workspace "Frio Natural" "Arquitectura del backend de Frio Natural (Entrega 2)" 
         sistema = softwareSystem "Frio Natural" "Sistema de venta de helados y paletas: autenticacion, catalogo, pedidos, pagos simulados y analitica de ventas." {
             tags "SistemaEvaluado"
 
-            frontend = container "Frontend web" "Pagina simulada de Frio Natural (Semana 7). Aun no esta integrada al backend." "Aplicacion web" {
+            frontend = container "Frontend web" "Pagina de Frio Natural servida por nginx en un contenedor (puerto 8080). Llama al API Gateway desde el navegador (CORS con credenciales)." "Aplicacion web" {
                 tags "Frontend"
             }
 

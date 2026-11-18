@@ -1,7 +1,7 @@
 import grpc
 from concurrent import futures
-import Semana_14_Entrega_2.backend.analytics_pb2 as analytics_pb2
-import Semana_14_Entrega_2.backend.analytics_pb2_grpc as analytics_pb2_grpc
+import analytics_pb2
+import analytics_pb2_grpc
 
 class AnalyticsServicer(analytics_pb2_grpc.AnalyticsServiceServicer):
     def LogSale(self, request, context):
