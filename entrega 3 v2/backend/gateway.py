@@ -1,3 +1,9 @@
+"""API Gateway de Frío Natural.
+
+Único punto de entrada: valida la sesión contra Clients, pide los secretos a
+Vault, autoriza por rol y enruta a Inventory, Orders, Payments o GraphQL con
+credenciales técnicas distintas por servicio.
+"""
 import os
 
 import httpx
@@ -8,28 +14,26 @@ from fastapi.responses import JSONResponse
 from log_setup import get_logger
 
 logger = get_logger("api-gateway")
-
 app = FastAPI(title="API Gateway - Frío Natural")
 
 VAULT_ADDR = os.getenv("VAULT_ADDR", "http://127.0.0.1:8200")
 VAULT_TOKEN = os.getenv("VAULT_TOKEN")
-BACKEND_URL = os.getenv("BACKEND_URL", "http://127.0.0.1:9000")
-AUTH_URL = os.getenv("AUTH_URL", "http://127.0.0.1:8100")
-GRAPHQL_URL = os.getenv("GRAPHQL_URL", "http://graphql-service:8050/graphql")
-COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"  # true cuando haya HTTPS
+CLIENTS_URL = os.getenv("CLIENTS_URL", "http://127.0.0.1:8100")
+INVENTORY_URL = os.getenv("INVENTORY_URL", "http://127.0.0.1:9200")
+ORDERS_URL = os.getenv("ORDERS_URL", "http://127.0.0.1:9300")
+PAYMENTS_URL = os.getenv("PAYMENTS_URL", "http://127.0.0.1:9400")
+GRAPHQL_URL = os.getenv("GRAPHQL_URL", "http://127.0.0.1:8050/graphql")
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
+COOKIE_NAME = "session_token"
 
-# Orígenes permitidos para el contenedor frontend (nginx en :8080)
 CORS_ORIGINS = [
     origen.strip()
     for origen in os.getenv(
         "CORS_ORIGINS",
-        "http://localhost:8080,http://127.0.0.1:8080,"
-        "http://localhost:5500,http://127.0.0.1:5500",
+        "http://localhost:8080,http://127.0.0.1:8080,http://localhost:5500,http://127.0.0.1:5500",
     ).split(",")
     if origen.strip()
 ]
-
-# El frontend (otro puerto) necesita CORS con credenciales para enviar la cookie
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
@@ -41,122 +45,120 @@ app.add_middleware(
 if not VAULT_TOKEN:
     raise RuntimeError("VAULT_TOKEN no configurado")
 
-COOKIE_NAME = "session_token"
+# prefijo de la ruta pública -> (nombre del secreto, URL del servicio)
+DESTINOS = {
+    "products": ("inventory_secret", INVENTORY_URL),
+    "store-info": ("inventory_secret", INVENTORY_URL),
+    "orders": ("orders_secret", ORDERS_URL),
+    "payments": ("payments_secret", PAYMENTS_URL),
+}
 
 logger.info(
-    "Gateway iniciado: Vault=%s | Auth Service=%s | Backend=%s | GraphQL=%s | CORS=%s",
+    "Gateway iniciado: Vault=%s | Clients=%s | Inventory=%s | Orders=%s | Payments=%s | GraphQL=%s",
     VAULT_ADDR,
-    AUTH_URL,
-    BACKEND_URL,
+    CLIENTS_URL,
+    INVENTORY_URL,
+    ORDERS_URL,
+    PAYMENTS_URL,
     GRAPHQL_URL,
-    ",".join(CORS_ORIGINS),
 )
 
 
-# ---------- Vault ----------
 async def get_vault_secrets() -> dict:
-    url = f"{VAULT_ADDR}/v1/secret/data/gateway"
-    logger.info("Vault: solicitando secretos GET /v1/secret/data/gateway con X-Vault-Token")
+    url = f"{VAULT_ADDR}/v1/secret/data/services"
+    logger.info("Vault: solicitando secretos GET /v1/secret/data/services")
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
-            response = await client.get(url, headers={"X-Vault-Token": VAULT_TOKEN})
+            respuesta = await client.get(url, headers={"X-Vault-Token": VAULT_TOKEN})
     except httpx.RequestError as exc:
-        logger.error("Vault: no fue posible conectar con %s (%s)", VAULT_ADDR, exc)
+        logger.error("Vault: no fue posible conectar (%s)", exc)
+        raise HTTPException(status_code=500, detail="No fue posible acceder a Vault") from exc
+    if respuesta.status_code != 200:
+        logger.error("Vault: respondió HTTP %s", respuesta.status_code)
         raise HTTPException(status_code=500, detail="No fue posible acceder a Vault")
-    if response.status_code != 200:
-        logger.error("Vault: respondio HTTP %s al pedir los secretos", response.status_code)
-        raise HTTPException(status_code=500, detail="No fue posible acceder a Vault")
-    secretos = response.json()["data"]["data"]
-    logger.info(
-        "Vault: secretos recibidos OK -> %s (no se registran sus valores)",
-        ", ".join(sorted(secretos)),
-    )
+    secretos = respuesta.json()["data"]["data"]
+    logger.info("Vault: secretos recibidos OK -> %s (sin valores)", ", ".join(sorted(secretos)))
     return secretos
 
 
-# ---------- Auth Service ----------
-async def call_auth(path: str, payload: dict, secret: str | None = None) -> httpx.Response:
-    headers = {"X-Gateway-Auth-Secret": secret} if secret else {}
-    logger.info(
-        "Auth Service: enviando POST %s/%s%s",
-        AUTH_URL,
-        path,
-        " con X-Gateway-Auth-Secret" if secret else "",
-    )
+async def call_internal(method: str, url: str, payload: dict | None = None, secret: str | None = None) -> httpx.Response:
+    headers = {"X-Internal-Secret": secret} if secret else {}
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            response = await client.post(f"{AUTH_URL}/{path}", json=payload, headers=headers)
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            return await client.request(method, url, json=payload, headers=headers)
     except httpx.RequestError as exc:
-        logger.error("Auth Service: no disponible (%s)", exc)
-        raise HTTPException(status_code=503, detail="Auth Service no disponible")
-    logger.info("Auth Service: respondio POST /%s -> HTTP %s", path, response.status_code)
-    return response
+        logger.error("Servicio no disponible en %s (%s)", url, exc)
+        raise HTTPException(status_code=502, detail="Servicio no disponible") from exc
 
 
 async def get_session(request: Request) -> dict:
-    """Valida la cookie contra el Auth Service. Devuelve identidad + secretos."""
     token = request.cookies.get(COOKIE_NAME)
     if not token:
-        logger.warning(
-            "Sesion: %s %s sin cookie %s -> 401 (no se consulta al Auth Service)",
-            request.method,
-            request.url.path,
-            COOKIE_NAME,
-        )
-        raise HTTPException(status_code=401, detail="Sesion requerida")
-
-    logger.info(
-        "Sesion: cookie %s presente en %s %s; se pedira validacion al Auth Service",
-        COOKIE_NAME,
-        request.method,
-        request.url.path,
+        logger.warning("Sesión: %s %s sin cookie -> 401", request.method, request.url.path)
+        raise HTTPException(status_code=401, detail="Sesión requerida")
+    secretos = await get_vault_secrets()
+    respuesta = await call_internal(
+        "POST",
+        f"{CLIENTS_URL}/introspect",
+        {"token": token},
+        secretos["clients_secret"],
     )
-    vault = await get_vault_secrets()
-    response = await call_auth("introspect", {"token": token}, vault["auth_introspection_secret"])
-    if response.status_code != 200:
-        logger.error("Sesion: el Auth Service fallo la introspeccion (HTTP %s)", response.status_code)
-        raise HTTPException(status_code=503, detail="Auth Service respondio con error")
-    data = response.json()
-    if not data.get("active"):
-        logger.warning("Sesion: token inactivo o expirado -> 401")
-        raise HTTPException(status_code=401, detail="Sesion invalida o expirada")
-
+    if respuesta.status_code != 200:
+        raise HTTPException(status_code=503, detail="Clients respondió con error")
+    datos = respuesta.json()
+    if not datos.get("active"):
+        logger.warning("Sesión: token inactivo o expirado -> 401")
+        raise HTTPException(status_code=401, detail="Sesión inválida o expirada")
     logger.info(
-        "Sesion: token validado por Auth Service -> user_id=%s username=%s roles=%s",
-        data["user_id"],
-        data["username"],
-        data["roles"],
+        "Sesión válida: user_id=%s username=%s roles=%s",
+        datos["user_id"],
+        datos["username"],
+        datos["roles"],
     )
+    return {"identidad": datos, "secretos": secretos}
 
+
+def authorize(method: str, path: str, roles: list[str]):
+    recurso = path.strip("/").split("/")[0]
+    if recurso == "products" and method != "GET" and "admin" not in roles:
+        logger.warning("Autorización: %s /%s DENEGADA para roles=%s", method, path, roles)
+        raise HTTPException(status_code=403, detail="Se requiere rol administrador")
+    logger.info("Autorización: %s /%s PERMITIDA", method, path)
+
+
+def headers_de_identidad(identidad: dict) -> dict:
     return {
-        "token": token,
-        "user_id": data["user_id"],
-        "username": data["username"],
-        "roles": data["roles"],
-        "backend_secret": vault["backend_shared_secret"],
-        "auth_secret": vault["auth_introspection_secret"],
+        "X-Authenticated-User": identidad["user_id"],
+        "X-Authenticated-Username": identidad["username"],
+        "X-Authenticated-Roles": ",".join(identidad["roles"]),
     }
 
 
-# ---------- Autorización ----------
-def authorize(method: str, path: str, roles: list[str]):
-    """Escribir/modificar/eliminar productos es solo para administradores."""
-    recurso = path.strip("/").split("/")[0]
-    if recurso == "products" and method != "GET":
-        if "admin" not in roles:
-            logger.warning(
-                "Autorizacion: %s /%s DENEGADA para roles=%s (403, no se enruta al backend)",
-                method,
-                path,
-                roles,
+async def proxy(request: Request, url: str, secret: str | None, identidad: dict | None) -> Response:
+    headers = {}
+    if secret:
+        headers["X-Internal-Secret"] = secret
+    if identidad:
+        headers.update(headers_de_identidad(identidad))
+    if "content-type" in request.headers:
+        headers["content-type"] = request.headers["content-type"]
+    logger.info("Enrutando %s %s -> %s", request.method, request.url.path, url)
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            upstream = await client.request(
+                method=request.method,
+                url=url,
+                params=request.query_params,
+                content=await request.body(),
+                headers=headers,
             )
-            raise HTTPException(status_code=403, detail="Se requiere rol administrador")
-        logger.info("Autorizacion: %s /%s PERMITIDA (rol admin presente)", method, path)
-    else:
-        logger.info("Autorizacion: %s /%s PERMITIDA (usuario autenticado)", method, path)
+    except httpx.RequestError as exc:
+        logger.error("Servicio no disponible en %s (%s)", url, exc)
+        raise HTTPException(status_code=502, detail="Servicio no disponible") from exc
+    media = upstream.headers.get("content-type")
+    return Response(content=upstream.content, status_code=upstream.status_code, headers={"content-type": media} if media else {})
 
 
-# ---------- Endpoints propios ----------
 @app.get("/health")
 def health():
     return {"status": "OK", "service": "API Gateway"}
@@ -165,147 +167,58 @@ def health():
 @app.post("/auth/login")
 async def login(request: Request):
     body = await request.json()
-    logger.info("Login: recibido para usuario '%s'; se delega al Auth Service", body.get("username"))
-    response = await call_auth("login", body)
-    if response.status_code != 200:
-        logger.warning(
-            "Login: el Auth Service rechazo a '%s' (HTTP %s)",
-            body.get("username"),
-            response.status_code,
-        )
-        return JSONResponse(status_code=response.status_code, content=response.json())
-
-    data = response.json()
-    # El token NO se devuelve en el cuerpo: viaja solo en la cookie HttpOnly
-    result = JSONResponse({"message": "Login exitoso", "expires_in": data["expires_in"]})
-    result.set_cookie(
+    logger.info("Login: recibido para '%s'; se delega a Clients", body.get("username"))
+    respuesta = await call_internal("POST", f"{CLIENTS_URL}/login", body)
+    if respuesta.status_code != 200:
+        return JSONResponse(status_code=respuesta.status_code, content=respuesta.json())
+    datos = respuesta.json()
+    resultado = JSONResponse({"message": "Login exitoso", "expires_in": datos["expires_in"]})
+    resultado.set_cookie(
         COOKIE_NAME,
-        data["access_token"],
-        max_age=data["expires_in"],
+        datos["access_token"],
+        max_age=datos["expires_in"],
         httponly=True,
         samesite="lax",
         secure=COOKIE_SECURE,
     )
-    logger.info(
-        "Login: autenticacion OK para '%s'; se emite cookie %s HttpOnly (sin exponer el token)",
-        body.get("username"),
-        COOKIE_NAME,
-    )
-    return result
+    logger.info("Login OK para '%s'; cookie HttpOnly emitida", body.get("username"))
+    return resultado
 
 
 @app.get("/auth/me")
 async def me(request: Request):
-    session = await get_session(request)
-    logger.info("Sesion actual consultada: username=%s roles=%s", session["username"], session["roles"])
-    return {"user_id": session["user_id"], "username": session["username"], "roles": session["roles"]}
+    sesion = await get_session(request)
+    return sesion["identidad"]
 
 
 @app.post("/auth/logout")
 async def logout(request: Request):
     token = request.cookies.get(COOKIE_NAME)
     if token:
-        logger.info("Logout: se solicita al Auth Service revocar la sesion")
-        vault = await get_vault_secrets()
-        await call_auth("logout", {"token": token}, vault["auth_introspection_secret"])
-    else:
-        logger.info("Logout: no habia cookie %s; solo se limpia el navegador", COOKIE_NAME)
-    result = JSONResponse({"message": "Sesion cerrada"})
-    result.delete_cookie(COOKIE_NAME)
-    logger.info("Logout: cookie %s eliminada", COOKIE_NAME)
-    return result
+        secretos = await get_vault_secrets()
+        await call_internal("POST", f"{CLIENTS_URL}/logout", {"token": token}, secretos["clients_secret"])
+    resultado = JSONResponse({"message": "Sesión cerrada"})
+    resultado.delete_cookie(COOKIE_NAME)
+    return resultado
 
-# ---------- Proxy hacia GraphQL ----------
+
 @app.api_route("/graphql", methods=["GET", "POST"])
-async def graphql_proxy(request: Request):
-    # Validar sesión
-    logger.info("GraphQL: %s /graphql recibido; validando sesion antes de enrutar", request.method)
-    session = await get_session(request)
+async def graphql(request: Request):
+    sesion = await get_session(request)
+    respuesta = await proxy(request, GRAPHQL_URL, sesion["secretos"]["graphql_secret"], sesion["identidad"])
+    logger.info("GraphQL: servicio respondió HTTP %s", respuesta.status_code)
+    return respuesta
 
-    headers = {
-        "X-Gateway-Secret": session["backend_secret"],
-        "X-Authenticated-User": session["user_id"],
-        "X-Authenticated-Username": session["username"],
-        "X-Authenticated-Roles": ",".join(session["roles"]),
-    }
-    if "content-type" in request.headers:
-        headers["content-type"] = request.headers["content-type"]
 
-    # Redirigir al servicio GraphQL privado
-    logger.info(
-        "GraphQL: enrutando %s /graphql -> %s con X-Gateway-Secret e identidad de %s",
-        request.method,
-        GRAPHQL_URL,
-        session["username"],
-    )
-    try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            upstream = await client.request(
-                method=request.method,
-                url=GRAPHQL_URL,
-                params=request.query_params,
-                content=await request.body(),
-                headers=headers,
-            )
-    except httpx.RequestError as exc:
-        logger.error("GraphQL: servicio no disponible (%s)", exc)
-        raise HTTPException(status_code=502, detail="Servicio GraphQL no disponible")
-
-    logger.info("GraphQL: el servicio respondio HTTP %s", upstream.status_code)
-    media = upstream.headers.get("content-type")
-    return Response(
-        content=upstream.content,
-        status_code=upstream.status_code,
-        headers={"content-type": media} if media else {},
-    )
-
-# ---------- Proxy hacia el backend ----------
 @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
-async def proxy(path: str, request: Request):
-    logger.info("API: %s /api/%s recibido; se valida la sesion con el Auth Service", request.method, path)
-    session = await get_session(request)
-    authorize(request.method, path, session["roles"])
-
-    # Se construyen headers nuevos: los X-Authenticated-* que envíe el cliente nunca pasan
-    headers = {
-        "X-Gateway-Secret": session["backend_secret"],
-        "X-Authenticated-User": session["user_id"],
-        "X-Authenticated-Username": session["username"],
-        "X-Authenticated-Roles": ",".join(session["roles"]),
-    }
-    if "content-type" in request.headers:
-        headers["content-type"] = request.headers["content-type"]
-
-    destino = f"{BACKEND_URL}/{path}"
-    logger.info(
-        "API: enrutando %s /api/%s -> %s con X-Gateway-Secret e identidad de %s",
-        request.method,
-        path,
-        destino,
-        session["username"],
-    )
-    try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            upstream = await client.request(
-                method=request.method,
-                url=destino,
-                params=request.query_params,
-                content=await request.body(),
-                headers=headers,
-            )
-    except httpx.RequestError as exc:
-        logger.error("API: backend no disponible para %s /api/%s (%s)", request.method, path, exc)
-        raise HTTPException(status_code=502, detail="Backend no disponible")
-
-    logger.info(
-        "API: backend respondio %s /api/%s -> HTTP %s",
-        request.method,
-        path,
-        upstream.status_code,
-    )
-    media = upstream.headers.get("content-type")
-    return Response(
-        content=upstream.content,
-        status_code=upstream.status_code,
-        headers={"content-type": media} if media else {},
-    )
+async def enrutar(path: str, request: Request):
+    sesion = await get_session(request)
+    authorize(request.method, path, sesion["identidad"]["roles"])
+    recurso = path.strip("/").split("/")[0]
+    if recurso not in DESTINOS:
+        raise HTTPException(status_code=404, detail="Recurso no enrutado por el Gateway")
+    nombre_secreto, base_url = DESTINOS[recurso]
+    url = f"{base_url}/{path}"
+    respuesta = await proxy(request, url, sesion["secretos"][nombre_secreto], sesion["identidad"])
+    logger.info("API: %s /api/%s -> HTTP %s", request.method, path, respuesta.status_code)
+    return respuesta
