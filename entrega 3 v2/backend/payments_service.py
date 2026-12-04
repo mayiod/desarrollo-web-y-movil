@@ -13,6 +13,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, Header, HTTPException, Request
 
 import db_payments
+from analytics_client import log_sale
 from common import Identity, call_internal, get_identity, make_app, require_secret
 
 SECRETO = os.getenv("PAYMENTS_SECRET")
@@ -140,6 +141,7 @@ async def pagar(pedido_id: int, identity: Identity = Depends(get_identity)):
             raise HTTPException(status_code=502, detail="No se pudo confirmar el pedido")
         with db_payments.get_conn() as conn:
             pago = db_payments.marcar_confirmado(conn, pago["id"])
+        log_sale(pedido_id, pago["monto"])
     logger.info("Pago %s confirmado y pedido %s marcado como pagado", pago["id"], pedido_id)
     return respuesta_pago(pago)
 

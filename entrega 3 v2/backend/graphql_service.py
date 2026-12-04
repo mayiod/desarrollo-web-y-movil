@@ -1,11 +1,26 @@
-import strawberry
-from strawberry.fastapi import GraphQLRouter
-from fastapi import FastAPI, Request, HTTPException
-import httpx
-from typing import List, Optional
+"""Servicio GraphQL: agrega Orders e Inventory, que son procesos independientes."""
 import os
+from typing import List, Optional
 
-BACKEND_URL = os.getenv("BACKEND_URL", "http://backend-api:9000/api")
+import strawberry
+from fastapi import FastAPI, HTTPException, Request
+from strawberry.fastapi import GraphQLRouter
+
+from common import Identity, call_internal
+
+SECRETO = os.getenv("GRAPHQL_SECRET")
+ORDERS_SECRET = os.getenv("ORDERS_SECRET")
+INVENTORY_SECRET = os.getenv("INVENTORY_SECRET")
+ORDERS_URL = os.getenv("ORDERS_URL", "http://orders-service:9300")
+INVENTORY_URL = os.getenv("INVENTORY_URL", "http://inventory-service:9200")
+for nombre, valor in (
+    ("GRAPHQL_SECRET", SECRETO),
+    ("ORDERS_SECRET", ORDERS_SECRET),
+    ("INVENTORY_SECRET", INVENTORY_SECRET),
+):
+    if not valor:
+        raise RuntimeError(f"{nombre} no configurado")
+
 
 @strawberry.type
 class Product:
@@ -14,13 +29,14 @@ class Product:
     price: int
     category: str
 
+
 @strawberry.type
 class OrderDetail:
-    id: int
     flavor_id: int
     cantidad: int
     precio_unitario: int
     product: Optional[Product]
+
 
 @strawberry.type
 class OrderSummary:
@@ -30,68 +46,68 @@ class OrderSummary:
     estado: str
     detalles: List[OrderDetail]
 
+
+def identidad_de(request: Request) -> Identity:
+    return Identity(
+        user_id=request.headers.get("X-Authenticated-User", ""),
+        username=request.headers.get("X-Authenticated-Username", ""),
+        roles=[r for r in request.headers.get("X-Authenticated-Roles", "").split(",") if r],
+    )
+
+
 @strawberry.type
 class Query:
     @strawberry.field
     async def order_summary(self, id: int, info: strawberry.Info) -> OrderSummary:
         request: Request = info.context["request"]
-        
-        x_user = request.headers.get("X-Authenticated-User")
-        x_secret = request.headers.get("X-Gateway-Secret")
-        
-        if not x_secret:
-            raise HTTPException(status_code=403, detail="Acceso denegado. Se requiere pasar por el API Gateway.")
+        if request.headers.get("X-Internal-Secret") != SECRETO:
+            raise HTTPException(status_code=403, detail="Debe pasar por el API Gateway")
+        identidad = identidad_de(request)
 
-        headers = {
-            "X-Authenticated-User": str(x_user) if x_user else "",
-            "X-Gateway-Secret": x_secret
-        }
+        # 1) Orders Service
+        pedido = await call_internal(
+            "GET", f"{ORDERS_URL}/orders/{id}", ORDERS_SECRET, identity=identidad
+        )
+        if pedido.status_code != 200:
+            raise HTTPException(status_code=pedido.status_code, detail="Pedido no encontrado o sin permisos")
+        datos = pedido.json()
 
-        async with httpx.AsyncClient() as client:
-            # 1. Consultar el pedido
-            order_res = await client.get(f"{BACKEND_URL}/orders/{id}", headers=headers)
-            if order_res.status_code != 200:
-                raise HTTPException(status_code=order_res.status_code, detail="Pedido no encontrado o sin permisos")
-            order_data = order_res.json()
-
-            detalles_agregados = []
-            
-            # 2. Consultar el producto por cada detalle del pedido
-            for item in order_data.get("items", []):
-                flavor_id = item.get("product_id")
-                prod_res = await client.get(f"{BACKEND_URL}/products/{flavor_id}", headers=headers)
-                
-                product_obj = None
-                if prod_res.status_code == 200:
-                    prod_data = prod_res.json()
-                    product_obj = Product(
-                        id=prod_data["id"],
-                        name=prod_data["name"],
-                        price=prod_data["price"],
-                        category=prod_data["category"]
-                    )
-
-                detalles_agregados.append(OrderDetail(
-                    id=item.get("id", 0),
+        # 2) Inventory Service, por cada línea del pedido
+        detalles = []
+        for item in datos.get("items", []):
+            flavor_id = item["product_id"]
+            producto = await call_internal(
+                "GET", f"{INVENTORY_URL}/products/{flavor_id}", INVENTORY_SECRET, identity=identidad
+            )
+            obj = None
+            if producto.status_code == 200:
+                p = producto.json()
+                obj = Product(id=p["id"], name=p["name"], price=p["price"], category=p["category"])
+            detalles.append(
+                OrderDetail(
                     flavor_id=flavor_id,
-                    cantidad=item.get("quantity", 0),
-                    precio_unitario=item.get("unit_price", 0),
-                    product=product_obj
-                ))
-
-            return OrderSummary(
-                id=order_data["id"],
-                user_id=order_data["user_id"],
-                total=order_data["total"],
-                estado=order_data["estado"],
-                detalles=detalles_agregados
+                    cantidad=item["quantity"],
+                    precio_unitario=item["unit_price"],
+                    product=obj,
+                )
             )
 
+        return OrderSummary(
+            id=datos["id"],
+            user_id=datos["user_id"],
+            total=datos["total"],
+            estado=datos["estado"],
+            detalles=detalles,
+        )
+
+
 schema = strawberry.Schema(query=Query)
+
 
 async def get_context(request: Request):
     return {"request": request}
 
+
 graphql_app = GraphQLRouter(schema, context_getter=get_context)
-app = FastAPI(title="GraphQL Gateway")
+app = FastAPI(title="GraphQL Gateway - agregación entre servicios")
 app.include_router(graphql_app, prefix="/graphql")
