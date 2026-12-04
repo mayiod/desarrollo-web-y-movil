@@ -1,192 +1,149 @@
-# Evidencias — Semana 14 Entrega 2
+# Evidencias — Entrega 3 v2 (defensa técnica)
 
-Guía para demostrar los 5 puntos pedidos. Todo se prueba en el navegador y en los logs de `docker compose`.
-
-> En la carpeta `evidencias/` ya hay archivos generados en una corrida real:
-> `01-frontend-api-gateway.png`, `01-frontend-network.txt`, `02-api-gateway.log`, `03-auth-service.log` y `04-backend-api.log`.
-
-## 0. Levantar el sistema
-
-Desde la raíz del proyecto (`Semana_14_Entrega_2`) **o** desde `backend`:
+Guía para demostrar los 14 comprobaciones del checklist. Todo se ejecuta con `docker compose` desde la raíz de `entrega 3 v2`.
 
 ```powershell
 docker compose up --build -d
 docker compose ps
 ```
 
-| Servicio | URL |
+> Resultados reales de la corrida de verificación: 8 servicios de aplicación + Vault, solo los puertos 8080 y 8000 publicados; 41/41 pruebas aprobadas; p95 de 239,49 ms sobre 120 peticiones.
+
+## 1. Diagrama actualizado y correspondencia con el código
+
+Abrir `arquitectura.dsl`: los contenedores Inventory, Orders, Clients, Payments, Gateway, GraphQL, Analytics y Provider coinciden con `docker compose ps`.
+
+```powershell
+docker compose ps --format 'table {{.Service}}\t{{.Status}}\t{{.Ports}}'
+```
+
+## 2. Los cuatro microservicios se ejecutan independientemente
+
+```powershell
+docker compose logs clients-service --tail 5
+docker compose logs inventory-service --tail 5
+docker compose logs orders-service --tail 5
+docker compose logs payments-service --tail 5
+```
+
+Cada log tiene un prefijo distinto (`[Clients Service]`, `[Inventory Service]`, `[Orders Service]`, `[Payments Service]`) y cuatro bases SQLite separadas.
+
+## 3. Persistencia tras reinicio
+
+```powershell
+docker compose exec -T payments-service python -c "import sqlite3; print(sqlite3.connect('/data/clients.db').execute('select count(*) from usuarios').fetchone()[0])"
+docker compose restart clients-service
+# La sesión obtenida antes del reinicio sigue activa:
+curl.exe -b c.txt http://localhost:8000/auth/me
+```
+
+Verificado: HTTP 200 con `user_id=USR-001` después de reiniciar `clients-service`.
+
+## 4. Autenticación: válidas e inválidas diferenciadas
+
+```powershell
+curl.exe -i -X POST localhost:8000/auth/login -H "Content-Type: application/json" -d '{"username":"ana","password":"1234"}'   # 200
+curl.exe -i -X POST localhost:8000/auth/login -H "Content-Type: application/json" -d '{"username":"ana","password":"mala"}'   # 401
+```
+
+Contraseñas PBKDF2-SHA256 de 200.000 iteraciones; `auth_service.py` antiguo fue eliminado.
+
+## 5. Autorización por rol
+
+```powershell
+curl.exe -i -b c.txt -X DELETE localhost:8000/api/products/11   # 403 con ana (user)
+curl.exe -i -c e.txt -X POST localhost:8000/auth/login -H "Content-Type: application/json" -d '{"username":"ernesto","password":"admin123"}'
+curl.exe -i -b e.txt -X DELETE localhost:8000/api/products/11   # 200 con ernesto (admin)
+```
+
+## 6. Propiedad de recursos
+
+```powershell
+curl.exe -i -b c.txt http://localhost:8000/api/orders/2   # 404: pedido de otro usuario
+```
+
+`orders-service` filtra por `user_id` propagado por el Gateway; el administrador ve todos.
+
+## 7. Integridad de precios
+
+```powershell
+curl.exe -b c.txt -X POST localhost:8000/api/orders -H "Content-Type: application/json" -d '{"items":[{"product_id":8,"quantity":2}]}'
+```
+
+El total devuelto (5600) se calcula en `inventory-service` desde `flavors.price`; el cliente solo envía `product_id` y `quantity`.
+
+## 8. Reserva de stock y compensación
+
+```powershell
+curl.exe -b c.txt -X POST localhost:8000/api/orders -H "Content-Type: application/json" -d '{"items":[{"product_id":11,"quantity":99}]}'   # 409
+docker compose logs inventory-service | Select-String 'Stock insuficiente'
+docker compose exec -T payments-service python -c "import sqlite3; print(sqlite3.connect('/data/inventory.db').execute('select stock_kg from flavors where id=11').fetchone()[0])"
+```
+
+La reserva usa `UPDATE ... WHERE stock_kg >= ?` en transacción; si Orders falla, llama a `/reservations/{id}/release` y devuelve el stock.
+
+## 9. Pagos con confirmación autorizada
+
+```powershell
+curl.exe -i -b c.txt -X POST localhost:8000/api/payments/4
+docker compose logs payment-provider | Select-String 'callback firmado'
+docker compose logs payments-service | Select-String 'aprobado por callback'
+```
+
+Una llamada directa del cliente no puede marcar `pagado`: el callback debe traer `X-Provider-Signature` válida (HMAC) y el monto debe coincidir con la intención persistida. Hay pruebas de firma inválida y monto manipulado en `tests/test_payments.py`.
+
+## 10. API Gateway como frontera
+
+```powershell
+curl.exe -i http://localhost:9000/products          # fallo de conexión: puerto no publicado
+curl.exe -i -X POST localhost:8000/graphql ...      # 403 dentro del body sin sesión
+docker compose logs api-gateway | Select-String 'Vault: secretos recibidos OK'
+```
+
+El Gateway obtiene secretos de Vault, valida la sesión en Clients, regenera las cabeceras de identidad y enruta con un secreto distinto por servicio.
+
+## 11. GraphQL entre servicios independientes
+
+```powershell
+curl.exe -b c.txt -X POST localhost:8000/graphql -H "Content-Type: application/json" -d '{"query":"{ orderSummary(id: 4) { id total estado detalles { cantidad product { name price } } } }"}'
+docker compose logs orders-service | Select-String 'GET /orders'
+docker compose logs inventory-service | Select-String 'GET /products'
+```
+
+La misma consulta produce tráfico en **dos contenedores distintos**.
+
+## 12. Reproducibilidad
+
+- `.env.example` documenta las siete variables; `.env` no se versiona.
+- `docker compose up --build -d` funciona desde cero.
+- Bootstrap está en `frontend/vendor/`: el frontend no depende de internet.
+
+## 13. Pruebas con aserciones y resultados verificables
+
+```powershell
+cd backend
+pip install -r requirements-dev.txt
+pytest -q
+```
+
+Salida guardada en `backend/resultados.txt`: **41 passed**.
+
+## 14. Decisión y limitaciones
+
+`docs/ADR-001-analitica-y-grpc.md` contiene demanda supuestada, p95 medido (239,49 ms), alternativas descartadas y deuda conocida (Vault por petición, gRPC sin TLS, expiración de reservas, 1 unidad = 1 kg).
+
+## Archivos de evidencia generados en la corrida real (2026-12-04)
+
+| Archivo | Contenido |
 |---|---|
-| Frontend (nginx) | http://localhost:8080 |
-| API Gateway | http://localhost:8000 |
-| Auth Service | http://localhost:8100 |
-| Backend API | http://localhost:9000 |
-| Vault | http://localhost:8200 |
-
-Para seguir los logs en vivo: `docker compose logs -f`.
-
----
-
-## 1) Contenedor Frontend — el navegador llama al API Gateway
-
-1. Abrir http://localhost:8080 en el navegador.
-2. Abrir **Inspeccionar (F12) → pestaña Network/Red**.
-3. Filtrar por `8000`.
-4. Hacer clic en el ícono de usuario, ingresar `ana` / `1234` y presionar **Ingresar**.
-5. Opcional: presionar **Consultar catálogo vía Gateway**.
-
-En Network deben verse llamadas al Gateway (no al backend ni al Auth Service):
-
-| Método | URL | Origen |
-|---|---|---|
-| `POST` | `http://localhost:8000/auth/login` | formulario de login |
-| `GET` | `http://localhost:8000/auth/me` | comprobación de sesión al cargar |
-| `GET` | `http://localhost:8000/api/products` | botón "Consultar catálogo vía Gateway" / login |
-
-Evidencia a capturar: **captura de pantalla de Network mostrando esas URLs en `localhost:8000`** (con estado 200 y la columna de tipo `fetch`). El frontend **no** llama a `:9000` ni a `:8100`.
-
-> El contenedor del frontend es `frontend` (nginx, puerto 8080) y su cliente está en `frontend/js/api.js`.
-
----
-
-## 2) Contenedor API Gateway — validación y enrutamiento
-
-```powershell
-docker logs api-gateway --tail 80
-```
-
-Debe verse la secuencia completa. Ejemplo real de una consulta al catálogo:
-
-```
-[api-gateway] API: GET /api/products recibido; se valida la sesion con el Auth Service
-[api-gateway] Sesion: cookie session_token presente en GET /api/products; se pedira validacion al Auth Service
-[api-gateway] Vault: solicitando secretos GET /v1/secret/data/gateway con X-Vault-Token
-[api-gateway] Vault: secretos recibidos OK -> auth_introspection_secret, backend_shared_secret (no se registran sus valores)
-[api-gateway] Auth Service: enviando POST http://auth-service:8100/introspect con X-Gateway-Auth-Secret
-[api-gateway] Auth Service: respondio POST /introspect -> HTTP 200
-[api-gateway] Sesion: token validado por Auth Service -> user_id=USR-001 username=ana roles=['user']
-[api-gateway] Autorizacion: GET /products PERMITIDA (lectura autenticada)
-[api-gateway] API: enrutando GET /api/products -> http://backend-api:9000/products con X-Gateway-Secret e identidad de ana
-[api-gateway] API: backend respondio GET /api/products -> HTTP 200
-```
-
-Esto demuestra las dos cosas que pide el punto:
-
-- **Validación**: pidió los secretos a **Vault** (`:8200`) y validó la sesión en el **Auth Service** (`POST /introspect`).
-- **Enrutamiento**: reenvió la llamada al **Backend API** (`:9000`), y también enruta `/graphql` a `graphql-service:8050`.
-
-Evidencia a capturar: **captura de `docker logs api-gateway`** con las líneas de Vault + Auth + enrutamiento. Si se ejecuta el flujo GraphQL también aparece:
-
-```
-[api-gateway] GraphQL: enrutando POST /graphql -> http://graphql-service:8050/graphql con X-Gateway-Secret e identidad de ana
-```
-
----
-
-## 3) Contenedor Auth Service — validación antes del enrutamiento
-
-```powershell
-docker logs auth-service --tail 80
-```
-
-Salida esperada:
-
-```
-[auth-service] POST /login recibido para usuario 'ana'
-[auth-service] Credenciales VALIDAS para 'ana': user_id=USR-001 roles=['user']; sesion creada por 900 s (token a03ea501...)
-[auth-service] POST /introspect recibido del API Gateway (token a03ea501...)
-[auth-service] X-Gateway-Auth-Secret del API Gateway validado correctamente
-[auth-service] Introspeccion: token a03ea501... ACTIVO -> user_id=USR-001 username=ana roles=['user']
-```
-
-- La autenticación ocurre en `POST /login`.
-- La autorización/validación de sesión ocurre en `POST /introspect`, **antes** de que el Gateway enrute al backend (`gateway.py: get_session()` se ejecuta antes de `proxy()`).
-- El secreto compartido del Gateway también se valida (`X-Gateway-Auth-Secret`).
-
-Evidencia a capturar: **captura de `docker logs auth-service`** mostrando `Credenciales VALIDAS` y `Introspeccion ... ACTIVO`.
-
----
-
-## 4) Contenedor Backend — facilitó o impidió la llamada según los secretos
-
-El backend solo acepta peticiones que traigan `X-Gateway-Secret` con el valor compartido (cargado desde Vault en el Gateway).
-
-**Llamada permitida** (el Gateway la reenvía con el secreto correcto):
-
-```powershell
-docker logs backend-api --tail 80
-```
-
-```
-[backend-api] Secreto de Gateway VALIDO en GET /products -> llamada permitida
-```
-
-**Llamada bloqueada** (acceso directo al backend sin secreto):
-
-```powershell
-curl.exe -i http://localhost:9000/products
-```
-
-Respuesta: `HTTP/1.1 403 Forbidden`. En el log aparece:
-
-```
-[backend-api] Secreto de Gateway INVALIDO en GET /products -> 403: llamada bloqueada (acceso directo al backend)
-```
-
-Evidencia a capturar: las **dos capturas** (llamada permitida y llamada bloqueada) o una sola captura del log con ambas líneas más la respuesta `403` en consola.
-
----
-
-## 5) Persistencia — consultas y modificaciones en SQLite
-
-Todas las sentencias SQL quedan registradas con la etiqueta `[persistencia]` en el log del contenedor `backend-api`:
-
-```powershell
-docker logs backend-api --tail 120
-```
-
-**Consulta** (al abrir el catálogo desde el frontend):
-
-```
-[persistencia] DB -> SELECT * FROM flavors WHERE 1=1 ORDER BY id
-```
-
-**Modificación** (crear un pedido y pagarlo). La forma más simple es ejecutar el flujo ya incluido dentro del contenedor del Gateway:
-
-```powershell
-docker exec -it api-gateway python verificar.py
-```
-
-Luego revisar el log del backend:
-
-```
-[backend-api] Secreto de Gateway VALIDO en POST /orders -> llamada permitida
-[persistencia] DB -> INSERT INTO pedidos (user_id, total, fecha, estado) VALUES ('USR-001', 9000, datetime('now'), 'pendiente')
-[persistencia] DB -> INSERT INTO detalle_pedido (pedido_id, flavor_id, cantidad, precio_unitario) VALUES (4, 1, 2, 4500)
-[persistencia] DB -> COMMIT
-[backend-api] Secreto de Gateway VALIDO en POST /payments/4 -> llamada permitida
-[persistencia] DB -> UPDATE pedidos SET estado = 'pagado' WHERE id = 4
-[persistencia] DB -> COMMIT
-[backend-api] Pagos: pedido 4 actualizado a estado 'pagado' (total=9000)
-```
-
-Evidencia a capturar: **captura de `docker logs backend-api`** con las líneas `INSERT`, `UPDATE` y `COMMIT` (y `SELECT` si se hizo la consulta del catálogo).
-
----
-
-## Resumen
-
-| # | Contenedor | Dónde se ve | Qué demuestra |
-|---|---|---|---|
-| 1 | `frontend` (nginx :8080) | Network del navegador | Llamadas `fetch` a `http://localhost:8000/...` |
-| 2 | `api-gateway` | `docker logs api-gateway` | Pide secretos a Vault, valida en Auth Service y enruta al backend |
-| 3 | `auth-service` | `docker logs auth-service` | Credenciales válidas + introspección activa antes del enrutamiento |
-| 4 | `backend-api` | `docker logs backend-api` | Secreto válido → permite; secreto inválido/ausente → 403 |
-| 5 | `backend-api` (`[persistencia]`) | `docker logs backend-api` | `SELECT`, `INSERT` y `UPDATE` reales sobre SQLite |
-
-## Comandos útiles
-
-```powershell
-docker compose logs -f api-gateway auth-service backend-api
-docker exec -it api-gateway python verificar.py
-curl.exe -i http://localhost:9000/products
-```
+| `evidencias/05-login-catalogo-v2.png` | Navegador con sesión `ana` y 11 productos recibidos vía `:8000` |
+| `evidencias/06-pago-aprobado-v2.png` | Pasarela con "¡Pago aprobado! Pedido #8 — $2.800 CLP — pago aprobado y pedido confirmado" |
+| `evidencias/07-api-gateway-v2.log` | Vault → introspección → enrutamiento a los cuatro servicios |
+| `evidencias/08-clients-service-v2.log` | Login válido, sesión persistida e introspección |
+| `evidencias/09-inventory-service-v2.log` | Reserva confirmada con total calculado en servidor |
+| `evidencias/10-orders-service-v2.log` | Pedido 8 confirmado como pagado |
+| `evidencias/11-payments-service-v2.log` | Pago aprobado por callback firmado del proveedor |
+| `evidencias/12-provider-v2.log` | Callback HMAC enviado |
+| `evidencias/13-analytics-v2.log` | `Venta persistida #5 -> pedido 8 por $2800` |
+| `backend/resultados.txt` | `41 passed` de pytest |
+| `backend/resultados_benchmark.json` | p50 182,72 ms · p95 239,49 ms · 120/200 HTTP |

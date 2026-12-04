@@ -454,7 +454,7 @@
                 const resultado = await window.FrioApi.payOrder(pedido.id);
                 writeCart([]);
                 contenedor.innerHTML = `
-                    ${alerta('success', `<strong>¡Pago aprobado!</strong> Pedido #${resultado.order.id} — ${money(resultado.order.total)} — estado: ${resultado.order.estado}.`)}
+                    ${alerta('success', `<strong>¡Pago aprobado!</strong> Pedido #${resultado.pedido_id} — ${money(resultado.monto)} — pago: ${resultado.estado}${resultado.confirmado ? ' y pedido confirmado' : ''}.`)}
                     <div class="d-flex flex-wrap gap-2">
                         <a class="btn btn-solid" href="${pagePath('producto.html')}?id=${carrito[0].id}">Ver producto</a>
                         <a class="btn btn-outline-secondary" href="${rootPath('index.html')}">Volver al inicio</a>

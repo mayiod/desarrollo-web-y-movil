@@ -1,0 +1,10 @@
+{
+  "fecha": "2026-12-04T01:11:42.894401+00:00",
+  "escenario": "GET /api/products autenticado via Gateway (Clients + Vault + Inventory + SQLite)",
+  "peticiones": 120,
+  "concurrencia": 10,
+  "http_200": 120,
+  "latencia_p50_ms": 182.72,
+  "latencia_p95_ms": 239.49,
+  "latencia_max_ms": 246.08
+}
