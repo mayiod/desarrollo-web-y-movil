@@ -34,6 +34,18 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target === cartModal) closeModal(cartModal);
     });
 
+    // Los iconos accionables también deben funcionar con teclado.
+    ['search-btn', 'login-btn', 'cart-btn'].forEach((id) => {
+        const control = document.getElementById(id);
+        if (!control) return;
+        control.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                control.click();
+            }
+        });
+    });
+
     // --- Cargar mas productos ---
     let heladosLoaded = false;
     let paletasLoaded = false;

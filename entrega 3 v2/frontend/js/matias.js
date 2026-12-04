@@ -102,6 +102,18 @@
     }
 
     document.addEventListener('DOMContentLoaded', async () => {
+        // 0) Los iconos accionables también responden a teclado.
+        ['search-btn', 'login-btn', 'cart-btn'].forEach((id) => {
+            const control = byId(id);
+            if (!control) return;
+            control.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    control.click();
+                }
+            });
+        });
+
         // 1) Botón para ver la contraseña (en todos los formularios de login).
         document.querySelectorAll('[data-password-toggle]').forEach((boton) => {
             boton.addEventListener('click', () => {
@@ -148,6 +160,10 @@
             currentUser = await window.FrioApi.me();
         } catch (_) {
             currentUser = null;
+        }
+        if (!currentUser && document.body.dataset.requiresSession === 'true') {
+            window.location.href = rootPath('index.html');
+            return;
         }
         applySession(currentUser);
         if (currentUser) await loadCatalog();
