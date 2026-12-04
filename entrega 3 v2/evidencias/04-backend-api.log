@@ -1,0 +1,80 @@
+INFO:     Started server process [1]
+INFO:     Waiting for application startup.
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> CREATE TABLE IF NOT EXISTS flavors ( id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, category TEXT NOT NULL CHECK (category IN ('helado', 'paleta')), price INTEGER NOT NULL CHECK (price >= 0), tag TEXT NOT NULL DEFAULT '', stock_kg REAL NOT NULL DEFAULT 0, image TEXT NOT NULL DEFAULT '', alt TEXT NOT NULL DEFAULT '', visible_inicial INTEGER NOT NULL DEFAULT 1 );
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> CREATE TABLE IF NOT EXISTS pedidos ( id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, total INTEGER NOT NULL, fecha TEXT NOT NULL, estado TEXT NOT NULL );
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> CREATE TABLE IF NOT EXISTS detalle_pedido ( id INTEGER PRIMARY KEY AUTOINCREMENT, pedido_id INTEGER NOT NULL REFERENCES pedidos(id) ON DELETE CASCADE, flavor_id INTEGER NOT NULL REFERENCES flavors(id), cantidad INTEGER NOT NULL CHECK (cantidad > 0), precio_unitario INTEGER NOT NULL );
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> SELECT COUNT(*) FROM flavors
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> BEGIN
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> INSERT INTO flavors (name, category, price, tag, stock_kg, image, alt, visible_inicial) VALUES ('Cookies & Cream', 'helado', 4500, 'Más Vendido', 12.0, 'assets/img/hCookiesCream.png', 'Helado de Cookies & Cream', 1)
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> INSERT INTO flavors (name, category, price, tag, stock_kg, image, alt, visible_inicial) VALUES ('Frutos del Bosque', 'helado', 4000, '', 10.5, 'assets/img/hFrutosRojos.png', 'Helado de Frutos del Bosque', 1)
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> INSERT INTO flavors (name, category, price, tag, stock_kg, image, alt, visible_inicial) VALUES ('Chocolate', 'helado', 4500, '', 15.0, 'assets/img/hChocolate.png', 'Chocolate', 1)
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> INSERT INTO flavors (name, category, price, tag, stock_kg, image, alt, visible_inicial) VALUES ('Chocolate, Vainilla y Frambuesa', 'helado', 4590, '', 8.0, 'assets/img/ChocolateVainillaFrambuesa.png', 'Chocolate, Vainilla y Frambuesa', 0)
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> INSERT INTO flavors (name, category, price, tag, stock_kg, image, alt, visible_inicial) VALUES ('Vaso de Helado de Mora', 'helado', 5500, '', 6.0, 'assets/img/VasoDeheladoDeMora.png', 'Vaso de Helado de Mora', 0)
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> INSERT INTO flavors (name, category, price, tag, stock_kg, image, alt, visible_inicial) VALUES ('Pistacho, Chocolate, Vainilla y Frutilla', 'helado', 6000, '', 5.0, 'assets/img/PistachoChocolateVainillaFrutilla.png', 'Pistacho, Chocolate, Vainilla y Frutilla', 0)
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> INSERT INTO flavors (name, category, price, tag, stock_kg, image, alt, visible_inicial) VALUES ('Paleta Rellena de Fresa', 'paleta', 2500, '', 9.0, 'assets/img/paletaFresa.png', 'Paleta de Fresa', 1)
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> INSERT INTO flavors (name, category, price, tag, stock_kg, image, alt, visible_inicial) VALUES ('Paleta de Mango', 'paleta', 2800, 'Nuevo', 7.5, 'assets/img/paletaMango.png', 'Paleta de Mango', 1)
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> INSERT INTO flavors (name, category, price, tag, stock_kg, image, alt, visible_inicial) VALUES ('Paleta de Frambuesa', 'paleta', 2500, '', 9.0, 'assets/img/frambuesaPaleta.png', 'Paleta de Frambuesa', 1)
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> INSERT INTO flavors (name, category, price, tag, stock_kg, image, alt, visible_inicial) VALUES ('Paleta de Mora', 'paleta', 2590, '', 6.5, 'assets/img/MoraPaleta.png', 'Paleta de Mora', 0)
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> INSERT INTO flavors (name, category, price, tag, stock_kg, image, alt, visible_inicial) VALUES ('Paleta RTX 5090', 'paleta', 5090, '', 3.0, 'assets/img/paleta5090.png', 'Paleta RTX 5090', 0)
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> SELECT price FROM flavors WHERE id = 1
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> SELECT price FROM flavors WHERE id = 7
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> INSERT INTO pedidos (user_id, total, fecha, estado) VALUES ('USR-001', 16500, '2026-10-01T14:30:00', 'pagado')
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> INSERT INTO detalle_pedido (pedido_id, flavor_id, cantidad, precio_unitario) VALUES (1, 1, 2, 4500)
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> INSERT INTO detalle_pedido (pedido_id, flavor_id, cantidad, precio_unitario) VALUES (1, 7, 3, 2500)
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> SELECT price FROM flavors WHERE id = 3
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> SELECT price FROM flavors WHERE id = 8
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> INSERT INTO pedidos (user_id, total, fecha, estado) VALUES ('USR-004', 10100, '2026-10-02T19:10:00', 'pendiente')
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> INSERT INTO detalle_pedido (pedido_id, flavor_id, cantidad, precio_unitario) VALUES (2, 3, 1, 4500)
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> INSERT INTO detalle_pedido (pedido_id, flavor_id, cantidad, precio_unitario) VALUES (2, 8, 2, 2800)
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> SELECT price FROM flavors WHERE id = 6
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> INSERT INTO pedidos (user_id, total, fecha, estado) VALUES ('USR-005', 6000, '2026-10-03T13:45:00', 'pagado')
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> INSERT INTO detalle_pedido (pedido_id, flavor_id, cantidad, precio_unitario) VALUES (3, 6, 1, 6000)
+2026-11-18 00:49:01 [INFO] [persistencia] DB -> COMMIT
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:9000 (Press CTRL+C to quit)
+INFO:     172.18.0.1:42814 - "GET /health HTTP/1.1" 200 OK
+2026-11-18 00:49:16 [INFO] [backend-api] Secreto de Gateway VALIDO en POST /orders -> llamada permitida
+2026-11-18 00:49:16 [INFO] [backend-api] Identidad propagada por el Gateway: user_id=USR-001 username=ana roles=['user']
+2026-11-18 00:49:16 [INFO] [backend-api] Pedidos: creando pedido para ana con 1 item(s)
+2026-11-18 00:49:16 [INFO] [persistencia] DB -> SELECT id, price FROM flavors WHERE id = 1
+2026-11-18 00:49:16 [INFO] [persistencia] DB -> BEGIN
+2026-11-18 00:49:16 [INFO] [persistencia] DB -> INSERT INTO pedidos (user_id, total, fecha, estado) VALUES ('USR-001', 9000, datetime('now'), 'pendiente')
+2026-11-18 00:49:16 [INFO] [persistencia] DB -> INSERT INTO detalle_pedido (pedido_id, flavor_id, cantidad, precio_unitario) VALUES (4, 1, 2, 4500)
+2026-11-18 00:49:16 [INFO] [persistencia] DB -> SELECT * FROM pedidos WHERE id = 4
+2026-11-18 00:49:16 [INFO] [persistencia] DB -> SELECT d.flavor_id AS product_id, f.name, d.cantidad AS quantity, d.precio_unitario AS unit_price FROM detalle_pedido d JOIN flavors f ON f.id = d.flavor_id WHERE d.pedido_id = 4
+2026-11-18 00:49:16 [INFO] [persistencia] DB -> COMMIT
+INFO:     172.18.0.7:44776 - "POST /orders HTTP/1.1" 201 Created
+2026-11-18 00:49:16 [INFO] [backend-api] Secreto de Gateway VALIDO en POST /payments/4 -> llamada permitida
+2026-11-18 00:49:16 [INFO] [backend-api] Identidad propagada por el Gateway: user_id=USR-001 username=ana roles=['user']
+2026-11-18 00:49:16 [INFO] [persistencia] DB -> SELECT * FROM pedidos WHERE id = 4
+2026-11-18 00:49:16 [INFO] [persistencia] DB -> SELECT d.flavor_id AS product_id, f.name, d.cantidad AS quantity, d.precio_unitario AS unit_price FROM detalle_pedido d JOIN flavors f ON f.id = d.flavor_id WHERE d.pedido_id = 4
+2026-11-18 00:49:16 [INFO] [backend-api] Pagos: autorizando pago del pedido 4 para ana
+2026-11-18 00:49:16 [INFO] [persistencia] DB -> BEGIN
+2026-11-18 00:49:16 [INFO] [persistencia] DB -> UPDATE pedidos SET estado = 'pagado' WHERE id = 4
+2026-11-18 00:49:16 [INFO] [persistencia] DB -> SELECT * FROM pedidos WHERE id = 4
+2026-11-18 00:49:16 [INFO] [persistencia] DB -> SELECT d.flavor_id AS product_id, f.name, d.cantidad AS quantity, d.precio_unitario AS unit_price FROM detalle_pedido d JOIN flavors f ON f.id = d.flavor_id WHERE d.pedido_id = 4
+2026-11-18 00:49:16 [INFO] [backend-api] Pagos: pedido 4 actualizado a estado 'pagado' (total=9000)
+2026-11-18 00:49:16 [INFO] [persistencia] DB -> COMMIT
+INFO:     172.18.0.7:44788 - "POST /payments/4 HTTP/1.1" 200 OK
+2026-11-18 00:49:16 [INFO] [backend-api] Secreto de Gateway VALIDO en GET /orders/4 -> llamada permitida
+2026-11-18 00:49:16 [INFO] [backend-api] Identidad propagada por el Gateway: user_id=USR-001 username=(anonimo) roles=[]
+2026-11-18 00:49:16 [INFO] [persistencia] DB -> SELECT * FROM pedidos WHERE id = 4
+2026-11-18 00:49:16 [INFO] [persistencia] DB -> SELECT d.flavor_id AS product_id, f.name, d.cantidad AS quantity, d.precio_unitario AS unit_price FROM detalle_pedido d JOIN flavors f ON f.id = d.flavor_id WHERE d.pedido_id = 4
+INFO:     172.18.0.6:54854 - "GET /orders/4 HTTP/1.1" 200 OK
+2026-11-18 00:49:16 [INFO] [backend-api] Secreto de Gateway VALIDO en GET /products/1 -> llamada permitida
+2026-11-18 00:49:16 [INFO] [persistencia] DB -> SELECT * FROM flavors WHERE id = 1
+INFO:     172.18.0.6:54854 - "GET /products/1 HTTP/1.1" 200 OK
+2026-11-18 00:49:25 [WARNING] [backend-api] Secreto de Gateway INVALIDO en GET /products -> 403: llamada bloqueada (acceso directo al backend)
+INFO:     172.18.0.1:48406 - "GET /products HTTP/1.1" 403 Forbidden
+2026-11-18 00:49:47 [INFO] [backend-api] Secreto de Gateway VALIDO en GET /products -> llamada permitida
+2026-11-18 00:49:47 [INFO] [backend-api] Catalogo: consultando productos (category=None, q=None)
+2026-11-18 00:49:47 [INFO] [persistencia] DB -> SELECT * FROM flavors WHERE 1=1 ORDER BY id
+INFO:     172.18.0.7:43200 - "GET /products HTTP/1.1" 200 OK
+2026-11-18 00:49:51 [INFO] [backend-api] Secreto de Gateway VALIDO en GET /products -> llamada permitida
+2026-11-18 00:49:51 [INFO] [backend-api] Catalogo: consultando productos (category=None, q=None)
+2026-11-18 00:49:51 [INFO] [persistencia] DB -> SELECT * FROM flavors WHERE 1=1 ORDER BY id
+INFO:     172.18.0.7:54350 - "GET /products HTTP/1.1" 200 OK
+2026-11-18 00:50:00 [INFO] [backend-api] Secreto de Gateway VALIDO en GET /products -> llamada permitida
+2026-11-18 00:50:00 [INFO] [backend-api] Catalogo: consultando productos (category=None, q=None)
+2026-11-18 00:50:00 [INFO] [persistencia] DB -> SELECT * FROM flavors WHERE 1=1 ORDER BY id
+INFO:     172.18.0.7:54362 - "GET /products HTTP/1.1" 200 OK
