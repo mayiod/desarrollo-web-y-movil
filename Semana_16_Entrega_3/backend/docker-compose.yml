@@ -1,0 +1,176 @@
+# Entrega 3 v2 — backend distribuido.
+# Solo los puertos 8080 (frontend) y 8000 (Gateway) se publican en el host.
+# Todos los secretos se leen de .env; no hay valores predeterminados.
+services:
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    networks:
+      - frontend-net
+    depends_on:
+      - api-gateway
+
+  vault-dev:
+    image: hashicorp/vault
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: ${VAULT_TOKEN:?Definir VAULT_TOKEN en backend/.env}
+      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+    networks:
+      - backend-net
+
+  vault-init:
+    image: hashicorp/vault
+    depends_on:
+      - vault-dev
+    environment:
+      VAULT_ADDR: http://vault-dev:8200
+      VAULT_TOKEN: ${VAULT_TOKEN:?Definir VAULT_TOKEN en backend/.env}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        until vault status > /dev/null 2>&1; do sleep 1; done
+        vault kv put secret/services \
+          clients_secret="${CLIENTS_SECRET:?Definir CLIENTS_SECRET}" \
+          inventory_secret="${INVENTORY_SECRET:?Definir INVENTORY_SECRET}" \
+          orders_secret="${ORDERS_SECRET:?Definir ORDERS_SECRET}" \
+          payments_secret="${PAYMENTS_SECRET:?Definir PAYMENTS_SECRET}" \
+          graphql_secret="${GRAPHQL_SECRET:?Definir GRAPHQL_SECRET}" \
+          provider_secret="${PROVIDER_SECRET:?Definir PROVIDER_SECRET}"
+    restart: "no"
+    networks:
+      - backend-net
+
+  clients-service:
+    build: .
+    command: uvicorn clients_service:app --host 0.0.0.0 --port 8100
+    environment:
+      CLIENTS_SECRET: ${CLIENTS_SECRET:?Definir CLIENTS_SECRET}
+      CLIENTS_DB_PATH: /data/clients.db
+    volumes:
+      - backend-data:/data
+    networks:
+      - backend-net
+
+  inventory-service:
+    build: .
+    command: uvicorn inventory_service:app --host 0.0.0.0 --port 9200
+    environment:
+      INVENTORY_SECRET: ${INVENTORY_SECRET:?Definir INVENTORY_SECRET}
+      INVENTORY_DB_PATH: /data/inventory.db
+    volumes:
+      - backend-data:/data
+    networks:
+      - backend-net
+
+  orders-service:
+    build: .
+    command: uvicorn orders_service:app --host 0.0.0.0 --port 9300
+    environment:
+      ORDERS_SECRET: ${ORDERS_SECRET:?Definir ORDERS_SECRET}
+      INVENTORY_SECRET: ${INVENTORY_SECRET:?Definir INVENTORY_SECRET}
+      ORDERS_DB_PATH: /data/orders.db
+      INVENTORY_URL: http://inventory-service:9200
+    volumes:
+      - backend-data:/data
+    networks:
+      - backend-net
+    depends_on:
+      - inventory-service
+
+  payment-provider:
+    build: .
+    command: uvicorn provider_service:app --host 0.0.0.0 --port 9500
+    environment:
+      PROVIDER_SECRET: ${PROVIDER_SECRET:?Definir PROVIDER_SECRET}
+      PAYMENTS_CALLBACK_URL: http://payments-service:9400/payments/callback
+    networks:
+      - backend-net
+
+  payments-service:
+    build: .
+    command: uvicorn payments_service:app --host 0.0.0.0 --port 9400
+    environment:
+      PAYMENTS_SECRET: ${PAYMENTS_SECRET:?Definir PAYMENTS_SECRET}
+      ORDERS_SECRET: ${ORDERS_SECRET:?Definir ORDERS_SECRET}
+      PROVIDER_SECRET: ${PROVIDER_SECRET:?Definir PROVIDER_SECRET}
+      PAYMENTS_DB_PATH: /data/payments.db
+      ORDERS_URL: http://orders-service:9300
+      PROVIDER_URL: http://payment-provider:9500/charge
+      PAYMENTS_CALLBACK_URL: http://payments-service:9400/payments/callback
+      GRPC_ANALYTICS_HOST: analytics-service:50051
+    volumes:
+      - backend-data:/data
+    networks:
+      - backend-net
+    depends_on:
+      - orders-service
+      - payment-provider
+      - analytics-service
+
+  graphql-service:
+    build: .
+    command: uvicorn graphql_service:app --host 0.0.0.0 --port 8050
+    environment:
+      GRAPHQL_SECRET: ${GRAPHQL_SECRET:?Definir GRAPHQL_SECRET}
+      ORDERS_SECRET: ${ORDERS_SECRET:?Definir ORDERS_SECRET}
+      INVENTORY_SECRET: ${INVENTORY_SECRET:?Definir INVENTORY_SECRET}
+      ORDERS_URL: http://orders-service:9300
+      INVENTORY_URL: http://inventory-service:9200
+    networks:
+      - backend-net
+    depends_on:
+      - orders-service
+      - inventory-service
+
+  analytics-service:
+    build: .
+    command: python analytics_service.py
+    environment:
+      ANALYTICS_DB_PATH: /data/analytics.db
+      ANALYTICS_PORT: "50051"
+    volumes:
+      - backend-data:/data
+    networks:
+      - backend-net
+
+  api-gateway:
+    build: .
+    command: uvicorn gateway:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    environment:
+      VAULT_ADDR: http://vault-dev:8200
+      VAULT_TOKEN: ${VAULT_TOKEN:?Definir VAULT_TOKEN}
+      CLIENTS_URL: http://clients-service:8100
+      INVENTORY_URL: http://inventory-service:9200
+      ORDERS_URL: http://orders-service:9300
+      PAYMENTS_URL: http://payments-service:9400
+      GRAPHQL_URL: http://graphql-service:8050/graphql
+      CORS_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
+      COOKIE_SECURE: "false"
+    networks:
+      - frontend-net
+      - backend-net
+    depends_on:
+      vault-init:
+        condition: service_completed_successfully
+      clients-service:
+        condition: service_started
+      inventory-service:
+        condition: service_started
+      orders-service:
+        condition: service_started
+      payments-service:
+        condition: service_started
+      graphql-service:
+        condition: service_started
+
+volumes:
+  backend-data:
+
+networks:
+  frontend-net:
+  backend-net:
