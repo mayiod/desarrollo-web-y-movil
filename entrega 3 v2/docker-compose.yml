@@ -1,0 +1,4 @@
+# Permite ejecutar `docker compose up --build` desde la raíz del proyecto.
+# La definición real de los servicios está en backend/docker-compose.yml.
+include:
+  - backend/docker-compose.yml

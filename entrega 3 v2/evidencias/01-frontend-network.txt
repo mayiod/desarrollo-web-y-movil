@@ -1,0 +1,15 @@
+Llamadas reales del frontend capturadas con performance.getEntriesByType('resource')
+en el navegador, con el frontend en http://localhost:8080 y sesión iniciada como ana:
+
+http://localhost:8000/auth/me
+http://localhost:8000/auth/login
+http://localhost:8000/auth/me
+http://localhost:8000/api/products
+
+Resultado en la página:
+- Estado: conectado
+- Sesión: ana (roles: user)
+- 11 productos recibidos vía API Gateway (Gateway -> Auth Service -> Backend -> SQLite)
+
+Para la captura formal: abrir F12 > Network en http://localhost:8080, filtrar "8000"
+y repetir el login (ana / 1234).

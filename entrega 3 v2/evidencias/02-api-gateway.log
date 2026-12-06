@@ -1,0 +1,111 @@
+2026-11-18 00:49:02 [INFO] [api-gateway] Gateway iniciado: Vault=http://vault-dev:8200 | Auth Service=http://auth-service:8100 | Backend=http://backend-api:9000 | GraphQL=http://graphql-service:8050/graphql | CORS=http://localhost:8080,http://127.0.0.1:8080
+INFO:     Started server process [1]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     172.18.0.1:45286 - "GET /health HTTP/1.1" 200 OK
+2026-11-18 00:49:16 [INFO] [api-gateway] Login: recibido para usuario 'ana'; se delega al Auth Service
+2026-11-18 00:49:16 [INFO] [api-gateway] Auth Service: enviando POST http://auth-service:8100/login
+2026-11-18 00:49:16 [INFO] [api-gateway] Auth Service: respondio POST /login -> HTTP 200
+2026-11-18 00:49:16 [INFO] [api-gateway] Login: autenticacion OK para 'ana'; se emite cookie session_token HttpOnly (sin exponer el token)
+INFO:     127.0.0.1:51546 - "POST /auth/login HTTP/1.1" 200 OK
+2026-11-18 00:49:16 [INFO] [api-gateway] API: POST /api/orders recibido; se valida la sesion con el Auth Service
+2026-11-18 00:49:16 [INFO] [api-gateway] Sesion: cookie session_token presente en POST /api/orders; se pedira validacion al Auth Service
+2026-11-18 00:49:16 [INFO] [api-gateway] Vault: solicitando secretos GET /v1/secret/data/gateway con X-Vault-Token
+2026-11-18 00:49:16 [INFO] [api-gateway] Vault: secretos recibidos OK -> auth_introspection_secret, backend_shared_secret (no se registran sus valores)
+2026-11-18 00:49:16 [INFO] [api-gateway] Auth Service: enviando POST http://auth-service:8100/introspect con X-Gateway-Auth-Secret
+2026-11-18 00:49:16 [INFO] [api-gateway] Auth Service: respondio POST /introspect -> HTTP 200
+2026-11-18 00:49:16 [INFO] [api-gateway] Sesion: token validado por Auth Service -> user_id=USR-001 username=ana roles=['user']
+2026-11-18 00:49:16 [INFO] [api-gateway] Autorizacion: POST /orders PERMITIDA (usuario autenticado)
+2026-11-18 00:49:16 [INFO] [api-gateway] API: enrutando POST /api/orders -> http://backend-api:9000/orders con X-Gateway-Secret e identidad de ana
+2026-11-18 00:49:16 [INFO] [api-gateway] API: backend respondio POST /api/orders -> HTTP 201
+INFO:     127.0.0.1:51546 - "POST /api/orders HTTP/1.1" 201 Created
+2026-11-18 00:49:16 [INFO] [api-gateway] API: POST /api/payments/4 recibido; se valida la sesion con el Auth Service
+2026-11-18 00:49:16 [INFO] [api-gateway] Sesion: cookie session_token presente en POST /api/payments/4; se pedira validacion al Auth Service
+2026-11-18 00:49:16 [INFO] [api-gateway] Vault: solicitando secretos GET /v1/secret/data/gateway con X-Vault-Token
+2026-11-18 00:49:16 [INFO] [api-gateway] Vault: secretos recibidos OK -> auth_introspection_secret, backend_shared_secret (no se registran sus valores)
+2026-11-18 00:49:16 [INFO] [api-gateway] Auth Service: enviando POST http://auth-service:8100/introspect con X-Gateway-Auth-Secret
+2026-11-18 00:49:16 [INFO] [api-gateway] Auth Service: respondio POST /introspect -> HTTP 200
+2026-11-18 00:49:16 [INFO] [api-gateway] Sesion: token validado por Auth Service -> user_id=USR-001 username=ana roles=['user']
+2026-11-18 00:49:16 [INFO] [api-gateway] Autorizacion: POST /payments/4 PERMITIDA (usuario autenticado)
+2026-11-18 00:49:16 [INFO] [api-gateway] API: enrutando POST /api/payments/4 -> http://backend-api:9000/payments/4 con X-Gateway-Secret e identidad de ana
+2026-11-18 00:49:16 [INFO] [api-gateway] API: backend respondio POST /api/payments/4 -> HTTP 200
+INFO:     127.0.0.1:51546 - "POST /api/payments/4 HTTP/1.1" 200 OK
+2026-11-18 00:49:16 [INFO] [api-gateway] GraphQL: POST /graphql recibido; validando sesion antes de enrutar
+2026-11-18 00:49:16 [INFO] [api-gateway] Sesion: cookie session_token presente en POST /graphql; se pedira validacion al Auth Service
+2026-11-18 00:49:16 [INFO] [api-gateway] Vault: solicitando secretos GET /v1/secret/data/gateway con X-Vault-Token
+2026-11-18 00:49:16 [INFO] [api-gateway] Vault: secretos recibidos OK -> auth_introspection_secret, backend_shared_secret (no se registran sus valores)
+2026-11-18 00:49:16 [INFO] [api-gateway] Auth Service: enviando POST http://auth-service:8100/introspect con X-Gateway-Auth-Secret
+2026-11-18 00:49:16 [INFO] [api-gateway] Auth Service: respondio POST /introspect -> HTTP 200
+2026-11-18 00:49:16 [INFO] [api-gateway] Sesion: token validado por Auth Service -> user_id=USR-001 username=ana roles=['user']
+2026-11-18 00:49:16 [INFO] [api-gateway] GraphQL: enrutando POST /graphql -> http://graphql-service:8050/graphql con X-Gateway-Secret e identidad de ana
+2026-11-18 00:49:16 [INFO] [api-gateway] GraphQL: el servicio respondio HTTP 200
+INFO:     127.0.0.1:51546 - "POST /graphql HTTP/1.1" 200 OK
+INFO:     172.18.0.1:40220 - "GET /health HTTP/1.1" 200 OK
+INFO:     172.18.0.1:40220 - "GET /v1/models HTTP/1.1" 404 Not Found
+INFO:     172.18.0.1:40236 - "OPTIONS /auth/me HTTP/1.1" 200 OK
+2026-11-18 00:49:34 [WARNING] [api-gateway] Sesion: GET /auth/me sin cookie session_token -> 401 (no se consulta al Auth Service)
+INFO:     172.18.0.1:40238 - "GET /auth/me HTTP/1.1" 401 Unauthorized
+INFO:     172.18.0.1:57740 - "OPTIONS /auth/login HTTP/1.1" 200 OK
+2026-11-18 00:49:47 [INFO] [api-gateway] Login: recibido para usuario 'ana'; se delega al Auth Service
+2026-11-18 00:49:47 [INFO] [api-gateway] Auth Service: enviando POST http://auth-service:8100/login
+2026-11-18 00:49:47 [INFO] [api-gateway] Auth Service: respondio POST /login -> HTTP 200
+2026-11-18 00:49:47 [INFO] [api-gateway] Login: autenticacion OK para 'ana'; se emite cookie session_token HttpOnly (sin exponer el token)
+INFO:     172.18.0.1:57744 - "POST /auth/login HTTP/1.1" 200 OK
+2026-11-18 00:49:47 [INFO] [api-gateway] Sesion: cookie session_token presente en GET /auth/me; se pedira validacion al Auth Service
+2026-11-18 00:49:47 [INFO] [api-gateway] Vault: solicitando secretos GET /v1/secret/data/gateway con X-Vault-Token
+2026-11-18 00:49:47 [INFO] [api-gateway] Vault: secretos recibidos OK -> auth_introspection_secret, backend_shared_secret (no se registran sus valores)
+2026-11-18 00:49:47 [INFO] [api-gateway] Auth Service: enviando POST http://auth-service:8100/introspect con X-Gateway-Auth-Secret
+2026-11-18 00:49:47 [INFO] [api-gateway] Auth Service: respondio POST /introspect -> HTTP 200
+2026-11-18 00:49:47 [INFO] [api-gateway] Sesion: token validado por Auth Service -> user_id=USR-001 username=ana roles=['user']
+2026-11-18 00:49:47 [INFO] [api-gateway] Sesion actual consultada: username=ana roles=['user']
+INFO:     172.18.0.1:57748 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     172.18.0.1:57750 - "OPTIONS /api/products HTTP/1.1" 200 OK
+2026-11-18 00:49:47 [INFO] [api-gateway] API: GET /api/products recibido; se valida la sesion con el Auth Service
+2026-11-18 00:49:47 [INFO] [api-gateway] Sesion: cookie session_token presente en GET /api/products; se pedira validacion al Auth Service
+2026-11-18 00:49:47 [INFO] [api-gateway] Vault: solicitando secretos GET /v1/secret/data/gateway con X-Vault-Token
+2026-11-18 00:49:47 [INFO] [api-gateway] Vault: secretos recibidos OK -> auth_introspection_secret, backend_shared_secret (no se registran sus valores)
+2026-11-18 00:49:47 [INFO] [api-gateway] Auth Service: enviando POST http://auth-service:8100/introspect con X-Gateway-Auth-Secret
+2026-11-18 00:49:47 [INFO] [api-gateway] Auth Service: respondio POST /introspect -> HTTP 200
+2026-11-18 00:49:47 [INFO] [api-gateway] Sesion: token validado por Auth Service -> user_id=USR-001 username=ana roles=['user']
+2026-11-18 00:49:47 [INFO] [api-gateway] Autorizacion: GET /products PERMITIDA (usuario autenticado)
+2026-11-18 00:49:47 [INFO] [api-gateway] API: enrutando GET /api/products -> http://backend-api:9000/products con X-Gateway-Secret e identidad de ana
+2026-11-18 00:49:47 [INFO] [api-gateway] API: backend respondio GET /api/products -> HTTP 200
+INFO:     172.18.0.1:57764 - "GET /api/products HTTP/1.1" 200 OK
+2026-11-18 00:49:51 [INFO] [api-gateway] Login: recibido para usuario 'ana'; se delega al Auth Service
+2026-11-18 00:49:51 [INFO] [api-gateway] Auth Service: enviando POST http://auth-service:8100/login
+2026-11-18 00:49:51 [INFO] [api-gateway] Auth Service: respondio POST /login -> HTTP 200
+2026-11-18 00:49:51 [INFO] [api-gateway] Login: autenticacion OK para 'ana'; se emite cookie session_token HttpOnly (sin exponer el token)
+INFO:     172.18.0.1:41808 - "POST /auth/login HTTP/1.1" 200 OK
+2026-11-18 00:49:51 [INFO] [api-gateway] Sesion: cookie session_token presente en GET /auth/me; se pedira validacion al Auth Service
+2026-11-18 00:49:51 [INFO] [api-gateway] Vault: solicitando secretos GET /v1/secret/data/gateway con X-Vault-Token
+2026-11-18 00:49:51 [INFO] [api-gateway] Vault: secretos recibidos OK -> auth_introspection_secret, backend_shared_secret (no se registran sus valores)
+2026-11-18 00:49:51 [INFO] [api-gateway] Auth Service: enviando POST http://auth-service:8100/introspect con X-Gateway-Auth-Secret
+2026-11-18 00:49:51 [INFO] [api-gateway] Auth Service: respondio POST /introspect -> HTTP 200
+2026-11-18 00:49:51 [INFO] [api-gateway] Sesion: token validado por Auth Service -> user_id=USR-001 username=ana roles=['user']
+2026-11-18 00:49:51 [INFO] [api-gateway] Sesion actual consultada: username=ana roles=['user']
+INFO:     172.18.0.1:41810 - "GET /auth/me HTTP/1.1" 200 OK
+2026-11-18 00:49:51 [INFO] [api-gateway] API: GET /api/products recibido; se valida la sesion con el Auth Service
+2026-11-18 00:49:51 [INFO] [api-gateway] Sesion: cookie session_token presente en GET /api/products; se pedira validacion al Auth Service
+2026-11-18 00:49:51 [INFO] [api-gateway] Vault: solicitando secretos GET /v1/secret/data/gateway con X-Vault-Token
+2026-11-18 00:49:51 [INFO] [api-gateway] Vault: secretos recibidos OK -> auth_introspection_secret, backend_shared_secret (no se registran sus valores)
+2026-11-18 00:49:51 [INFO] [api-gateway] Auth Service: enviando POST http://auth-service:8100/introspect con X-Gateway-Auth-Secret
+2026-11-18 00:49:51 [INFO] [api-gateway] Auth Service: respondio POST /introspect -> HTTP 200
+2026-11-18 00:49:51 [INFO] [api-gateway] Sesion: token validado por Auth Service -> user_id=USR-001 username=ana roles=['user']
+2026-11-18 00:49:51 [INFO] [api-gateway] Autorizacion: GET /products PERMITIDA (usuario autenticado)
+2026-11-18 00:49:51 [INFO] [api-gateway] API: enrutando GET /api/products -> http://backend-api:9000/products con X-Gateway-Secret e identidad de ana
+2026-11-18 00:49:51 [INFO] [api-gateway] API: backend respondio GET /api/products -> HTTP 200
+INFO:     172.18.0.1:41824 - "GET /api/products HTTP/1.1" 200 OK
+2026-11-18 00:50:00 [INFO] [api-gateway] API: GET /api/products recibido; se valida la sesion con el Auth Service
+2026-11-18 00:50:00 [INFO] [api-gateway] Sesion: cookie session_token presente en GET /api/products; se pedira validacion al Auth Service
+2026-11-18 00:50:00 [INFO] [api-gateway] Vault: solicitando secretos GET /v1/secret/data/gateway con X-Vault-Token
+2026-11-18 00:50:00 [INFO] [api-gateway] Vault: secretos recibidos OK -> auth_introspection_secret, backend_shared_secret (no se registran sus valores)
+2026-11-18 00:50:00 [INFO] [api-gateway] Auth Service: enviando POST http://auth-service:8100/introspect con X-Gateway-Auth-Secret
+2026-11-18 00:50:00 [INFO] [api-gateway] Auth Service: respondio POST /introspect -> HTTP 200
+2026-11-18 00:50:00 [INFO] [api-gateway] Sesion: token validado por Auth Service -> user_id=USR-001 username=ana roles=['user']
+2026-11-18 00:50:00 [INFO] [api-gateway] Autorizacion: GET /products PERMITIDA (usuario autenticado)
+2026-11-18 00:50:00 [INFO] [api-gateway] API: enrutando GET /api/products -> http://backend-api:9000/products con X-Gateway-Secret e identidad de ana
+2026-11-18 00:50:00 [INFO] [api-gateway] API: backend respondio GET /api/products -> HTTP 200
+INFO:     172.18.0.1:41826 - "GET /api/products HTTP/1.1" 200 OK
+INFO:     172.18.0.1:59440 - "GET /health HTTP/1.1" 200 OK
+INFO:     172.18.0.1:59440 - "GET /v1/models HTTP/1.1" 404 Not Found
