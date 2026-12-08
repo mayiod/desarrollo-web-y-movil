@@ -17,7 +17,7 @@
 
 | ID | CA | Escenario | Precondición | Procedimiento | Resultado esperado | Verificación | Restauración |
 |---|---|---|---|---|---|---|---|
-| P01 | CA01 | Éxito | Versión `cc95e38`, sin sesión | Login `ana` en interfaz; consultar catálogo | 200; cookie HttpOnly; 11 productos con stock real | E01 + `api/products` en Network | `FrioApi.logout()` |
+| P01 | CA01 | Éxito | Versión final de `main`, sin sesión | Login `ana` en interfaz; consultar catálogo | 200; cookie HttpOnly; 11 productos con stock real | E01 + `api/products` en Network | `FrioApi.logout()` |
 | P02 | CA01 | Rechazo | Sin sesión | Login con contraseña inválida | 401 | `RUN01_resultados.txt` | Ninguna |
 | P03 | CA01 | Límite | Producto #8 con 7,5 kg | Pedir 99 unidades | 409 y stock sin cambios | E3_RUN01_resultados.txt | Ninguna |
 | P04 | CA02 | Éxito | Sesión `ana`, producto #8 | Pedir 2 unidades desde la pasarela | 201; total 5600 desde servidor | E03 + BD `orders.db` | `down -v` |

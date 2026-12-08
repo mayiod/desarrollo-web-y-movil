@@ -4,7 +4,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | `Semana_16_Entrega_3`, commit `cc95e38`, rama `main` |
+| Versión | `Semana_16_Entrega_3`, rama `main`, commit final (código en `cc95e38`) |
 | Entorno | Docker Compose 5.5.1, 8 servicios de aplicación + Vault, redes `frontend-net`/`backend-net` |
 | Navegador | Edge/Chromium local, viewport escritorio 1400 px de ancho |
 | Preparación | `docker compose down -v` → `docker compose up --build -d` → espera 8 s |

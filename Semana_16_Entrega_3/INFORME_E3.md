@@ -1,9 +1,9 @@
 # Informe — Evaluación 3 · Heladería Frío Natural
 
 **Equipo:** S4–XP20 · Christian Ayo, Matías Catalán
-**Versión evaluada:** `Semana_16_Entrega_3`, rama `main`, commit `cc95e38`
+**Versión evaluada:** `Semana_16_Entrega_3`, rama `main`, commit final (código de aplicación en `cc95e38`)
 **Fecha:** 2026-12-08
-**Checkpoint:** `git reset --hard cc95e38` (o ZIP de esa carpeta en ese commit)
+**Checkpoint:** checkout del commit final de la rama `main` (o ZIP de esa carpeta en ese commit)
 
 ## 1. Caso, línea base y evolución
 

@@ -1,6 +1,6 @@
 # Entrega 3 — Heladería Frío Natural
 
-**Versión evaluada:** rama `main`, commit `cc95e38` (`git reset --hard cc95e38` reproduce el estado entregado).
+**Versión evaluada:** rama `main` en su commit final. El código de la aplicación quedó en `cc95e38`; el expediente y las evidencias se agregaron en el commit siguiente. `git checkout <commit final>` reproduce el estado entregado.
 
 Aplicación integrada: frontend responsivo con catálogo de stock real, perfil con pedidos agregados por GraphQL y panel de administración; backend distribuido con API Gateway, Clients, Inventory, Orders, Payments, GraphQL y Analytics. El código de la Entrega 2 permanece en `../entrega final/`.
 

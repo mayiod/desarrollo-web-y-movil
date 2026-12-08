@@ -21,7 +21,7 @@ Todas las rutas son relativas a `Semana_16_Entrega_3/`.
 
 ## Reglas aplicadas
 
-- Cada evidencia está vinculada a una prueba, una ejecución y el commit `cc95e38`.
+- Cada evidencia está vinculada a una prueba, una ejecución y la versión final de la rama `main`.
 - Los resultados fallidos o bloqueados se conservan: E02 está marcado como no ejecutado.
 - No se incluyen contraseñas, tokens ni cookies en los archivos entregados; `.env` no se versiona.
 - Las capturas de pantalla apoyan la observación visual; la persistencia y la autorización se corroboran con respuestas, logs y consultas a bases de datos.

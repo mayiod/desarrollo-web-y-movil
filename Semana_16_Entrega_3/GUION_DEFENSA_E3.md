@@ -1,11 +1,11 @@
 # Guion paso a paso — Defensa de la Evaluación 3
 
 **Equipo:** S4–XP20 · Heladería Frío Natural
-**Versión a declarar:** `Semana_16_Entrega_3` · commit `cc95e38` (rama `main`)
+**Versión a declarar:** `Semana_16_Entrega_3` · commit final de la rama `main` (código de aplicación en `cc95e38`)
 **Duración:** 14–15 minutos
 **Regla de oro:** nunca afirmar algo sin mostrar su cadena *requisito → criterio → prueba → ejecución → evidencia → conclusión*.
 
-> Trabajo previo ya ejecutado: GraphQL conectado al perfil (`cc95e38`), expediente con identificadores, RUN01 y RUN02 completos, 42 pruebas y capturas reales. **Único pendiente:** el viewport móvil; ejecutarlo en vivo siguiendo la Parte 5.
+> Trabajo previo ya ejecutado: GraphQL conectado al perfil (commit `cc95e38`), expediente con identificadores, RUN01 y RUN02 completos, 42 pruebas y capturas reales. **Único pendiente:** el viewport móvil; ejecutarlo en vivo siguiendo la Parte 5.
 
 ---
 
@@ -47,7 +47,7 @@ Incidencia: `INC-01` — pasarela mostraba `Cannot read properties of undefined 
 
 **Decir:**
 
-> "Defendemos la versión `Semana_16_Entrega_3`, commit `cc95e38` de la rama `main`. El entorno es Docker Compose con ocho servicios de aplicación más Vault; solo se publican 8080 y 8000. El caso es Heladería Frío Natural y el alcance son cinco requisitos: catálogo con stock real, compra y pago, acceso protegido, agregación GraphQL y analítica gRPC."
+> "Defendemos la versión final de `Semana_16_Entrega_3` en la rama `main`; el código de la aplicación quedó en `cc95e38` y el expediente en el commit siguiente. El entorno es Docker Compose con ocho servicios de aplicación más Vault; solo se publican 8080 y 8000. El caso es Heladería Frío Natural y el alcance son cinco requisitos: catálogo con stock real, compra y pago, acceso protegido, agregación GraphQL y analítica gRPC."
 
 > "Los componentes propios —Gateway, Clients, Inventory, Orders, Payments, GraphQL y Analytics— son reales y se ejecutan. El proveedor de pagos es un **doble de prueba** con callback firmado: demo el contrato simulado, no interoperabilidad con un proveedor real. No acreditamos TLS ni producción."
 
@@ -237,7 +237,7 @@ pytest -q
 
 ## Control final antes de grabar
 
-- [x] README declara versión y commit de la Entrega 3 (`cc95e38`).
+- [x] README declara la versión final y el commit del código de aplicación (`cc95e38`).
 - [x] Inventario de flujos con criticidad y prioridad (`INFORME_E3.md`).
 - [x] Fichas `P01`–`P13` con esperado, observado y restauración (`PROTOCOLO_PRUEBAS.md`).
 - [x] Matriz de trazabilidad con `R/F/CA/P/RUN/E` (`MATRIZ_TRAZABILIDAD.md`).
