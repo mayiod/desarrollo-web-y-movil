@@ -1,0 +1,4 @@
+stock insuficiente -> HTTP 409
+pedido ajeno -> HTTP 404
+firma invalida -> HTTP 403
+logout y acceso sin sesion -> HTTP 401

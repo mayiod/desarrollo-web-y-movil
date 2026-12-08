@@ -18,6 +18,14 @@ Todas las rutas son relativas a `Semana_16_Entrega_3/`.
 | E12 | `evidencias/E3_PRUEBAS_EXTRA.txt` | P07, P10, P13 | — | Fallo de Inventory (502), actualización de stock y sesión tras reinicio |
 | E13 | `backend/resultados.txt` | regresión | — | 42 pruebas automatizadas aprobadas, codificación UTF-8 |
 | E14 | `backend/resultados_benchmark.json` | carga | — | p50 182,72 ms, p95 239,49 ms, 120/200 |
+| E15 | `evidencias/E3_DEMO_00_con_sesion.png` | P01 | demo | Estado inicial con sesión previa |
+| E16 | `evidencias/E3_DEMO_01_sin_sesion.png` | P01 | demo | Catálogo sin sesión: no muestra datos del servicio |
+| E17 | `evidencias/E3_DEMO_02_catalogo.png` | P01 | demo | Login `ana`, 11 productos con stock real |
+| E18 | `evidencias/E3_DEMO_03_producto.png` | P01/P04 | demo | Detalle de Paleta de Mango con stock y carrito agregado |
+| E19 | `evidencias/E3_DEMO_04_pago.png` | P04/P06 | demo | Pago aprobado, pedido #8 |
+| E20 | `evidencias/E3_DEMO_05_perfil.png` | P11 | demo | Perfil con pedidos agregados por GraphQL, incluido el #8 |
+| E21 | `evidencias/E3_DEMO_06_admin.png` | P09 | demo | Panel admin con inventario SQLite |
+| E22 | `evidencias/E3_DEMO_07_negativos.txt` | P02/P03/P05/P08 | demo | 401, 409, 403, 404 |
 
 ## Reglas aplicadas
 

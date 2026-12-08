@@ -246,3 +246,24 @@ pytest -q
 - [x] `INC-01` con corrección y regresión (`REGISTRO_EJECUCIONES.md`).
 - [x] Indicadores calculados y matriz de conclusiones (`INFORME_E3.md`).
 - [x] Evidencias sin contraseñas, tokens ni cookies (`INDICE_EVIDENCIAS_E3.md`).
+
+---
+
+## Apéndice A — Secuencia de pantalla ya ejecutada (no hace falta otro guion)
+
+Esta es la secuencia exacta que se ejecutó antes de grabar, con capturas guardadas. Síguela en el mismo orden; el guion de las 8 partes sigue siendo el vigente.
+
+| Orden | Movimiento en pantalla | Resultado observado | Captura |
+|---|---|---|---|
+| 1 | Cerrar sesión y recargar `index.html` | "Inicia sesión para consultar los sabores…" y 2 botones "Iniciar sesión" | `E3_DEMO_01_sin_sesion.png` |
+| 2 | Clic en **INICIAR SESIÓN** (catálogo) | Modal "Iniciar Sesión" con usuario y contraseña | — |
+| 3 | Escribir `ana` / `1234` y clic en **INGRESAR** | "Hola, ana", 11 tarjetas con `Stock disponible: 12 kg` | `E3_DEMO_02_catalogo.png` |
+| 4 | Clic en **VER PRODUCTO** de Paleta de Mango | Detalle con `$2.800 CLP` y `Stock disponible: 8 kg` | `E3_DEMO_03_producto.png` |
+| 5 | Clic en **AGREGAR AL CARRITO** | "✓ Agregado al carrito"; carrito con id 8, cantidad 1 | `E3_DEMO_03_producto.png` |
+| 6 | Clic en **PASARELA DE PAGO** → completar nombre, tarjeta `4242…`, vencimiento y CVV → **PAGAR AHORA** | "¡Pago aprobado! Pedido #8 — $2.800 CLP — pago aprobado y pedido confirmado" | `E3_DEMO_04_pago.png` |
+| 7 | Clic en **MI PERFIL** | "Datos agregados por GraphQL desde orders-service e inventory-service", pedido #8 entre otros | `E3_DEMO_05_perfil.png` |
+| 8 | Cerrar sesión, iniciar como `ernesto` / `admin123`, clic en **ADMIN** | Panel con "Inventario Actual (SQLite)" y 11 productos | `E3_DEMO_06_admin.png` |
+| 9 | Terminal: pedir 99 unidades, consultar pedido #2, callback con firma falsa, llamar al catálogo sin sesión | `409`, `404`, `403`, `401` | `E3_DEMO_07_negativos.txt` |
+| 10 | DevTools → dispositivo 390×844 → repetir pasos 3 a 7 | **Pendiente**: ejecutar en vivo durante la Parte 5 y capturar E02 | — |
+
+**Conclusión sobre el guion:** no se necesita un guion nuevo. El cambio de código (GraphQL en el perfil) ya estaba reflejado en las Parte 3 y 4 del `GUION_DEFENSA_E3.md`; este apéndice solo añade la ruta de clics verificada.
