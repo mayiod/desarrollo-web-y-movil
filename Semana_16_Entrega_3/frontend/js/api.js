@@ -1,18 +1,13 @@
 /**
- * Cliente del API Gateway.
- *
- * El frontend corre en su propio contenedor (nginx, puerto 8080) y llama
- * SIEMPRE al API Gateway (puerto 8000). Ese salto es el que se ve en la
- * pestaña Network del navegador: http://localhost:8000/api/...
+ * Cliente del API Gateway (http://localhost:8000).
  */
 window.FrioApi = (() => {
-    // Si se abre como http://127.0.0.1:8080 usa 127.0.0.1:8000 (mismo host, cookie SameSite).
     const host = window.location.hostname || 'localhost';
     const BASE_URL = window.FRIO_API_BASE || `http://${host}:8000`;
 
     async function request(path, options = {}) {
         const response = await fetch(`${BASE_URL}${path}`, {
-            credentials: 'include', // envia la cookie HttpOnly session_token
+            credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
             ...options,
         });
@@ -25,7 +20,10 @@ window.FrioApi = (() => {
         }
 
         if (!response.ok) {
-            const error = new Error(data.detail || `HTTP ${response.status}`);
+            const detail = Array.isArray(data.detail)
+                ? data.detail.map((e) => e.msg).join(', ')
+                : data.detail;
+            const error = new Error(detail || `HTTP ${response.status}`);
             error.status = response.status;
             throw error;
         }
@@ -40,9 +38,24 @@ window.FrioApi = (() => {
                 body: JSON.stringify({ username, password }),
             }),
         me: () => request('/auth/me'),
-        products: () => request('/api/products'),
         logout: () => request('/auth/logout', { method: 'POST' }),
+        products: () => request('/api/products'),
         getProduct: (id) => request(`/api/products/${encodeURIComponent(id)}`),
+        createProduct: (product) =>
+            request('/api/products', {
+                method: 'POST',
+                body: JSON.stringify(product),
+            }),
+        updateProduct: (id, product) =>
+            request(`/api/products/${encodeURIComponent(id)}`, {
+                method: 'PUT',
+                body: JSON.stringify(product),
+            }),
+        deleteProduct: (id) =>
+            request(`/api/products/${encodeURIComponent(id)}`, {
+                method: 'DELETE',
+            }),
+        orders: () => request('/api/orders'),
         createOrder: (items) =>
             request('/api/orders', {
                 method: 'POST',

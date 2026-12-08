@@ -71,7 +71,6 @@
         const sessionLabel = byId('session-label');
         if (loginBtn) loginBtn.style.display = currentUser ? 'none' : '';
         if (logoutBtn) logoutBtn.style.display = currentUser ? 'inline-flex' : 'none';
-        if (sessionLabel) sessionLabel.textContent = currentUser ? `Hola, ${currentUser.username}` : '';
         document.dispatchEvent(new CustomEvent('frio:session', { detail: currentUser }));
     }
 
