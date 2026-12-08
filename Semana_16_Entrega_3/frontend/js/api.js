@@ -85,5 +85,10 @@ window.FrioApi = (() => {
         },
         payOrder: (orderId) =>
             request(`/api/payments/${encodeURIComponent(orderId)}`, { method: 'POST' }),
+        graphql: (query, variables = {}) =>
+            request('/graphql', {
+                method: 'POST',
+                body: JSON.stringify({ query, variables }),
+            }),
     };
 })();

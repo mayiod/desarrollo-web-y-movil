@@ -1,0 +1,63 @@
+﻿api-gateway-1  | 2026-12-08 23:01:15 [INFO] [api-gateway] Gateway iniciado: Vault=http://vault-dev:8200 | Clients=http://clients-service:8100 | Inventory=http://inventory-service:9200 | Orders=http://orders-service:9300 | Payments=http://payments-service:9400 | GraphQL=http://graphql-service:8050/graphql
+api-gateway-1  | INFO:     Started server process [1]
+api-gateway-1  | INFO:     Waiting for application startup.
+api-gateway-1  | INFO:     Application startup complete.
+api-gateway-1  | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Login: recibido para 'ana'; se delega a Clients
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Login OK para 'ana'; cookie HttpOnly emitida
+api-gateway-1  | INFO:     172.19.0.1:40762 - "POST /auth/login HTTP/1.1" 200 OK
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Login: recibido para 'ana'; se delega a Clients
+api-gateway-1  | INFO:     172.19.0.1:40762 - "POST /auth/login HTTP/1.1" 401 Unauthorized
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Vault: solicitando secretos GET /v1/secret/data/services
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Vault: secretos recibidos OK -> clients_secret, graphql_secret, inventory_secret, orders_secret, payments_secret, provider_secret (sin valores)
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Sesi├│n v├ílida: user_id=USR-001 username=ana roles=['user']
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Autorizaci├│n: GET /products PERMITIDA
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Enrutando GET /api/products -> http://inventory-service:9200/products
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] API: GET /api/products -> HTTP 200
+api-gateway-1  | INFO:     172.19.0.1:40762 - "GET /api/products HTTP/1.1" 200 OK
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Vault: solicitando secretos GET /v1/secret/data/services
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Vault: secretos recibidos OK -> clients_secret, graphql_secret, inventory_secret, orders_secret, payments_secret, provider_secret (sin valores)
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Sesi├│n v├ílida: user_id=USR-001 username=ana roles=['user']
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Autorizaci├│n: POST /orders PERMITIDA
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Enrutando POST /api/orders -> http://orders-service:9300/orders
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] API: POST /api/orders -> HTTP 409
+api-gateway-1  | INFO:     172.19.0.1:40762 - "POST /api/orders HTTP/1.1" 409 Conflict
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Vault: solicitando secretos GET /v1/secret/data/services
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Vault: secretos recibidos OK -> clients_secret, graphql_secret, inventory_secret, orders_secret, payments_secret, provider_secret (sin valores)
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Sesi├│n v├ílida: user_id=USR-001 username=ana roles=['user']
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Autorizaci├│n: POST /orders PERMITIDA
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Enrutando POST /api/orders -> http://orders-service:9300/orders
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] API: POST /api/orders -> HTTP 201
+api-gateway-1  | INFO:     172.19.0.1:40762 - "POST /api/orders HTTP/1.1" 201 Created
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Vault: solicitando secretos GET /v1/secret/data/services
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Vault: secretos recibidos OK -> clients_secret, graphql_secret, inventory_secret, orders_secret, payments_secret, provider_secret (sin valores)
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Sesi├│n v├ílida: user_id=USR-001 username=ana roles=['user']
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Autorizaci├│n: POST /payments/5 PERMITIDA
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Enrutando POST /api/payments/5 -> http://payments-service:9400/payments/5
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] API: POST /api/payments/5 -> HTTP 200
+api-gateway-1  | INFO:     172.19.0.1:40762 - "POST /api/payments/5 HTTP/1.1" 200 OK
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Vault: solicitando secretos GET /v1/secret/data/services
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Vault: secretos recibidos OK -> clients_secret, graphql_secret, inventory_secret, orders_secret, payments_secret, provider_secret (sin valores)
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Sesi├│n v├ílida: user_id=USR-001 username=ana roles=['user']
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Enrutando POST /graphql -> http://graphql-service:8050/graphql
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] GraphQL: servicio respondi├│ HTTP 200
+api-gateway-1  | INFO:     172.19.0.1:40762 - "POST /graphql HTTP/1.1" 200 OK
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Vault: solicitando secretos GET /v1/secret/data/services
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Vault: secretos recibidos OK -> clients_secret, graphql_secret, inventory_secret, orders_secret, payments_secret, provider_secret (sin valores)
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Sesi├│n v├ílida: user_id=USR-001 username=ana roles=['user']
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Autorizaci├│n: GET /orders/2 PERMITIDA
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Enrutando GET /api/orders/2 -> http://orders-service:9300/orders/2
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] API: GET /api/orders/2 -> HTTP 404
+api-gateway-1  | INFO:     172.19.0.1:40762 - "GET /api/orders/2 HTTP/1.1" 404 Not Found
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Vault: solicitando secretos GET /v1/secret/data/services
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Vault: secretos recibidos OK -> clients_secret, graphql_secret, inventory_secret, orders_secret, payments_secret, provider_secret (sin valores)
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Sesi├│n v├ílida: user_id=USR-001 username=ana roles=['user']
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Autorizaci├│n: POST /payments/callback PERMITIDA
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] Enrutando POST /api/payments/callback -> http://payments-service:9400/payments/callback
+api-gateway-1  | 2026-12-08 23:01:23 [INFO] [api-gateway] API: POST /api/payments/callback -> HTTP 403
+api-gateway-1  | INFO:     172.19.0.1:40762 - "POST /api/payments/callback HTTP/1.1" 403 Forbidden
+api-gateway-1  | 2026-12-08 23:01:24 [INFO] [api-gateway] Login: recibido para 'ernesto'; se delega a Clients
+api-gateway-1  | 2026-12-08 23:01:24 [INFO] [api-gateway] Login OK para 'ernesto'; cookie HttpOnly emitida
+api-gateway-1  | INFO:     172.19.0.1:40762 - "POST /auth/login HTTP/1.1" 200 OK
+api-gateway-1  | INFO:     172.19.0.1:40534 - "GET /health HTTP/1.1" 200 OK
+api-gateway-1  | INFO:     172.19.0.1:40534 - "GET /v1/models HTTP/1.1" 404 Not Found

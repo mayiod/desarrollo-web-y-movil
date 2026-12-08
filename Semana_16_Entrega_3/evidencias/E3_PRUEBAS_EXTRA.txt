@@ -1,0 +1,18 @@
+
+=== P10 login admin ===
+HTTP 200
+
+=== P10 admin actualiza stock ===
+HTTP 200; antes=[(4.5,)]; despues=[(8.0,)]
+
+=== P12 sesion antes de reinicio ===
+HTTP 200
+
+=== P12 sesion tras reinicio ===
+HTTP 200; {"active":true,"user_id":"USR-001","username":"ana","roles":["user"]}
+
+=== P13 fallo de Inventory ===
+HTTP 502 (esperado 502): {"detail":"Inventory no disponible"}
+
+=== P13 stock tras recuperacion ===
+[(8.0,)]

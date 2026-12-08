@@ -1,0 +1,34 @@
+﻿clients-service-1  | INFO:     Started server process [1]
+clients-service-1  | INFO:     Waiting for application startup.
+clients-service-1  | INFO:     Application startup complete.
+clients-service-1  | INFO:     Uvicorn running on http://0.0.0.0:8100 (Press CTRL+C to quit)
+clients-service-1  | 2026-12-08 23:01:23 [INFO] [Clients Service] POST /login recibido para usuario 'ana'
+clients-service-1  | 2026-12-08 23:01:23 [INFO] [Clients Service] Credenciales VALIDAS para 'ana': user_id=USR-001 roles=['user']; sesion persistida (token 5759e56b...)
+clients-service-1  | INFO:     172.18.0.10:43644 - "POST /login HTTP/1.1" 200 OK
+clients-service-1  | 2026-12-08 23:01:23 [INFO] [Clients Service] POST /login recibido para usuario 'ana'
+clients-service-1  | 2026-12-08 23:01:23 [WARNING] [Clients Service] Credenciales INVALIDAS para 'ana' -> 401
+clients-service-1  | INFO:     172.18.0.10:43646 - "POST /login HTTP/1.1" 401 Unauthorized
+clients-service-1  | 2026-12-08 23:01:23 [INFO] [Clients Service] POST /introspect recibido (token 5759e56b...)
+clients-service-1  | 2026-12-08 23:01:23 [INFO] [Clients Service] Introspeccion: token 5759e56b... ACTIVO -> user_id=USR-001 username=ana roles=['user']
+clients-service-1  | INFO:     172.18.0.10:43660 - "POST /introspect HTTP/1.1" 200 OK
+clients-service-1  | 2026-12-08 23:01:23 [INFO] [Clients Service] POST /introspect recibido (token 5759e56b...)
+clients-service-1  | 2026-12-08 23:01:23 [INFO] [Clients Service] Introspeccion: token 5759e56b... ACTIVO -> user_id=USR-001 username=ana roles=['user']
+clients-service-1  | INFO:     172.18.0.10:43672 - "POST /introspect HTTP/1.1" 200 OK
+clients-service-1  | 2026-12-08 23:01:23 [INFO] [Clients Service] POST /introspect recibido (token 5759e56b...)
+clients-service-1  | 2026-12-08 23:01:23 [INFO] [Clients Service] Introspeccion: token 5759e56b... ACTIVO -> user_id=USR-001 username=ana roles=['user']
+clients-service-1  | INFO:     172.18.0.10:43680 - "POST /introspect HTTP/1.1" 200 OK
+clients-service-1  | 2026-12-08 23:01:23 [INFO] [Clients Service] POST /introspect recibido (token 5759e56b...)
+clients-service-1  | 2026-12-08 23:01:23 [INFO] [Clients Service] Introspeccion: token 5759e56b... ACTIVO -> user_id=USR-001 username=ana roles=['user']
+clients-service-1  | INFO:     172.18.0.10:43682 - "POST /introspect HTTP/1.1" 200 OK
+clients-service-1  | 2026-12-08 23:01:23 [INFO] [Clients Service] POST /introspect recibido (token 5759e56b...)
+clients-service-1  | 2026-12-08 23:01:23 [INFO] [Clients Service] Introspeccion: token 5759e56b... ACTIVO -> user_id=USR-001 username=ana roles=['user']
+clients-service-1  | INFO:     172.18.0.10:43692 - "POST /introspect HTTP/1.1" 200 OK
+clients-service-1  | 2026-12-08 23:01:23 [INFO] [Clients Service] POST /introspect recibido (token 5759e56b...)
+clients-service-1  | 2026-12-08 23:01:23 [INFO] [Clients Service] Introspeccion: token 5759e56b... ACTIVO -> user_id=USR-001 username=ana roles=['user']
+clients-service-1  | INFO:     172.18.0.10:43702 - "POST /introspect HTTP/1.1" 200 OK
+clients-service-1  | 2026-12-08 23:01:23 [INFO] [Clients Service] POST /introspect recibido (token 5759e56b...)
+clients-service-1  | 2026-12-08 23:01:23 [INFO] [Clients Service] Introspeccion: token 5759e56b... ACTIVO -> user_id=USR-001 username=ana roles=['user']
+clients-service-1  | INFO:     172.18.0.10:43716 - "POST /introspect HTTP/1.1" 200 OK
+clients-service-1  | 2026-12-08 23:01:24 [INFO] [Clients Service] POST /login recibido para usuario 'ernesto'
+clients-service-1  | 2026-12-08 23:01:24 [INFO] [Clients Service] Credenciales VALIDAS para 'ernesto': user_id=USR-003 roles=['user', 'admin']; sesion persistida (token 102b91c0...)
+clients-service-1  | INFO:     172.18.0.10:43726 - "POST /login HTTP/1.1" 200 OK

@@ -55,50 +55,73 @@ def identidad_de(request: Request) -> Identity:
     )
 
 
+async def construir_resumen(datos: dict, identidad: Identity) -> OrderSummary:
+    """Agrega un pedido de Orders con los productos de Inventory."""
+    detalles = []
+    for item in datos.get("items", []):
+        flavor_id = item["product_id"]
+        producto = await call_internal(
+            "GET", f"{INVENTORY_URL}/products/{flavor_id}", INVENTORY_SECRET, identity=identidad
+        )
+        obj = None
+        if producto.status_code == 200:
+            p = producto.json()
+            obj = Product(id=p["id"], name=p["name"], price=p["price"], category=p["category"])
+        detalles.append(
+            OrderDetail(
+                flavor_id=flavor_id,
+                cantidad=item["quantity"],
+                precio_unitario=item["unit_price"],
+                product=obj,
+            )
+        )
+    return OrderSummary(
+        id=datos["id"],
+        user_id=datos["user_id"],
+        total=datos["total"],
+        estado=datos["estado"],
+        detalles=detalles,
+    )
+
+
+def verificar_gateway(request: Request) -> Identity:
+    if request.headers.get("X-Internal-Secret") != SECRETO:
+        raise HTTPException(status_code=403, detail="Debe pasar por el API Gateway")
+    return identidad_de(request)
+
+
 @strawberry.type
 class Query:
     @strawberry.field
     async def order_summary(self, id: int, info: strawberry.Info) -> OrderSummary:
         request: Request = info.context["request"]
-        if request.headers.get("X-Internal-Secret") != SECRETO:
-            raise HTTPException(status_code=403, detail="Debe pasar por el API Gateway")
-        identidad = identidad_de(request)
+        identidad = verificar_gateway(request)
 
-        # 1) Orders Service
         pedido = await call_internal(
             "GET", f"{ORDERS_URL}/orders/{id}", ORDERS_SECRET, identity=identidad
         )
         if pedido.status_code != 200:
             raise HTTPException(status_code=pedido.status_code, detail="Pedido no encontrado o sin permisos")
-        datos = pedido.json()
+        return await construir_resumen(pedido.json(), identidad)
 
-        # 2) Inventory Service, por cada línea del pedido
-        detalles = []
-        for item in datos.get("items", []):
-            flavor_id = item["product_id"]
-            producto = await call_internal(
-                "GET", f"{INVENTORY_URL}/products/{flavor_id}", INVENTORY_SECRET, identity=identidad
-            )
-            obj = None
-            if producto.status_code == 200:
-                p = producto.json()
-                obj = Product(id=p["id"], name=p["name"], price=p["price"], category=p["category"])
-            detalles.append(
-                OrderDetail(
-                    flavor_id=flavor_id,
-                    cantidad=item["quantity"],
-                    precio_unitario=item["unit_price"],
-                    product=obj,
-                )
-            )
+    @strawberry.field
+    async def mis_pedidos(self, info: strawberry.Info) -> List[OrderSummary]:
+        """Pedidos del usuario autenticado agregados con Inventory.
 
-        return OrderSummary(
-            id=datos["id"],
-            user_id=datos["user_id"],
-            total=datos["total"],
-            estado=datos["estado"],
-            detalles=detalles,
+        Orders ya filtra por la identidad propagada por el Gateway; si falla
+        una dependencia se propaga el error y no se devuelve una lista vacía
+        que parezca información completa.
+        """
+        request: Request = info.context["request"]
+        identidad = verificar_gateway(request)
+
+        respuesta = await call_internal(
+            "GET", f"{ORDERS_URL}/orders", ORDERS_SECRET, identity=identidad
         )
+        if respuesta.status_code != 200:
+            raise HTTPException(status_code=respuesta.status_code, detail="No se pudo consultar Orders")
+        pedidos = respuesta.json().get("orders", [])
+        return [await construir_resumen(pedido, identidad) for pedido in pedidos]
 
 
 schema = strawberry.Schema(query=Query)

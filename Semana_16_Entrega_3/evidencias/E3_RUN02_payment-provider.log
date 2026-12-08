@@ -1,0 +1,6 @@
+﻿payment-provider-1  | INFO:     Started server process [1]
+payment-provider-1  | INFO:     Waiting for application startup.
+payment-provider-1  | INFO:     Application startup complete.
+payment-provider-1  | INFO:     Uvicorn running on http://0.0.0.0:9500 (Press CTRL+C to quit)
+payment-provider-1  | 2026-12-08 23:01:23 [INFO] [Payment Provider] Proveedor simulando cobro de $5600; enviando callback firmado
+payment-provider-1  | INFO:     172.18.0.9:32902 - "POST /charge HTTP/1.1" 200 OK
