@@ -475,6 +475,29 @@ window.FrioTienda = (() => {
         await cargarTablaInventario();
     }
 
+    // --- Consultas GraphQL ---
+    async function consultarOrderSummaryPorId(pedidoId) {
+        const query = `
+            query ObtenerResumenPedido($id: Int!) {
+                orderSummary(id: $id) {
+                    id
+                    total
+                    estado
+                    detalles {
+                        cantidad
+                        product {
+                            name
+                            price
+                            category
+                        }
+                    }
+                }
+            }
+        `;
+        const data = await window.FrioApi.graphql(query, { id: Number(pedidoId) });
+        return data ? data.orderSummary : null;
+    }
+
     // --- Perfil de Usuario ---
     async function inicializarPerfilUsuario() {
         const contenedor = byId('usuario-contenido');
@@ -541,9 +564,12 @@ window.FrioTienda = (() => {
                     <div class="col-lg-6">
                         <div class="card border-0 shadow-sm h-100">
                             <div class="card-body p-4">
-                                <h2 class="h4 mb-3">Actividad y Pedidos</h2>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h2 class="h4 mb-0">Actividad y Pedidos</h2>
+                                    <span class="badge bg-dark">GraphQL</span>
+                                </div>
                                 <div id="usuario-pedidos-lista">
-                                    <p class="text-muted small">Consultando historial en el servidor...</p>
+                                    <p class="text-muted small">Consultando agregación <code>orderSummary</code> en GraphQL Gateway...</p>
                                 </div>
                                 <hr>
                                 <h3 class="h6 text-uppercase text-muted mb-2">Carrito activo en este navegador</h3>
@@ -562,23 +588,56 @@ window.FrioTienda = (() => {
             try {
                 const dataPedidos = await window.FrioApi.orders();
                 const lista = Array.isArray(dataPedidos) ? dataPedidos : (dataPedidos.orders || []);
+
                 if (!lista.length) {
                     pedidosDiv.innerHTML = '<p class="text-muted small mb-0">Aún no registras pedidos confirmados.</p>';
-                } else {
-                    pedidosDiv.innerHTML = `
-                        <ul class="list-group list-group-flush">
-                            ${lista.map((o) => `
-                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                                    <span>Pedido <strong>#${o.id}</strong> — <span class="badge bg-secondary">${escapeHtml(o.status || o.estado || 'creado')}</span></span>
-                                    <strong>${money(o.total || o.monto || 0)}</strong>
-                                </li>
-                            `).join('')}
-                        </ul>`;
+                    return;
                 }
-            } catch (_) {
+
+                const resumenes = await Promise.all(
+                    lista.map((o) => consultarOrderSummaryPorId(o.id))
+                );
+
+                let faltaCatalogo = false;
+                const itemsHtml = resumenes
+                    .filter(Boolean)
+                    .map((res) => {
+                        const estado = res.estado || 'creado';
+                        const badgeClass = estado === 'pagado' || estado === 'paid' ? 'bg-success' : 'bg-secondary';
+                        const detalles = Array.isArray(res.detalles) ? res.detalles : [];
+                        const textoProductos = detalles
+                            .map((det) => {
+                                if (!det.product) {
+                                    faltaCatalogo = true;
+                                    return `<span class="text-warning">Producto sin detalle de inventario (x${det.cantidad})</span>`;
+                                }
+                                return `${escapeHtml(det.product.name)} <span class="text-capitalize">(${escapeHtml(det.product.category)})</span> x${det.cantidad}`;
+                            })
+                            .join(', ');
+
+                        return `
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <div>
+                                    <span>Pedido <strong>#${escapeHtml(String(res.id))}</strong> — <span class="badge ${badgeClass}">${escapeHtml(estado)}</span></span>
+                                    ${textoProductos ? `<div class="small text-muted mt-1">${textoProductos}</div>` : ''}
+                                </div>
+                                <strong>${money(res.total)}</strong>
+                            </li>
+                        `;
+                    })
+                    .join('');
+
+                const avisoParcial = faltaCatalogo
+                    ? `<div class="alert alert-warning small mb-3" role="alert">
+                           <strong>Agregación parcial:</strong> El servicio de inventario no respondió para uno o más productos del pedido.
+                       </div>`
+                    : '';
+
+                pedidosDiv.innerHTML = `${avisoParcial}<ul class="list-group list-group-flush">${itemsHtml}</ul>`;
+            } catch (gqlError) {
                 pedidosDiv.innerHTML = `
-                    <div class="alert alert-light border small mb-0">
-                        Sesión verificada contra <code>Clients Service</code> vía <code>API Gateway</code>.
+                    <div class="alert alert-warning small mb-0" role="alert">
+                        <strong>Agregación no disponible:</strong> No fue posible consolidar los pedidos desde <code>GraphQL Gateway</code> (${escapeHtml(gqlError.message)}).
                     </div>`;
             }
         } catch (error) {

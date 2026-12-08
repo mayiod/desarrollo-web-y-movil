@@ -61,6 +61,28 @@ window.FrioApi = (() => {
                 method: 'POST',
                 body: JSON.stringify({ items }),
             }),
+        async graphql(query, variables = {}) {
+            const response = await fetch(`${BASE_URL}/graphql`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({ query, variables }),
+            });
+
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(payload.detail || `Error HTTP ${response.status} en GraphQL`);
+            }
+            if (Array.isArray(payload.errors) && payload.errors.length > 0) {
+                const err = new Error(payload.errors[0].message || 'Error en consulta GraphQL');
+                err.graphqlErrors = payload.errors;
+                throw err;
+            }
+            return payload.data;
+        },
         payOrder: (orderId) =>
             request(`/api/payments/${encodeURIComponent(orderId)}`, { method: 'POST' }),
     };
