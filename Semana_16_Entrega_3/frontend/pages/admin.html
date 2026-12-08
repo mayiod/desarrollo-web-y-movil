@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frío Natural - Administración de Productos</title>
+    <link rel="icon" href="../assets/img/logo.png" type="image/png">
+    <link href="../vendor/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+
+<body data-page="admin" data-page-root="pages" data-requires-session="true">
+
+    <!-- Header -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white sticky-top shadow-sm py-3">
+        <div class="container">
+            <a class="navbar-brand" href="../index.html">
+                <img src="../assets/img/logo.png" alt="Logo Frío Natural" height="80">
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContenido"
+                aria-controls="navbarContenido" aria-expanded="false" aria-label="Desplegar navegación">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarContenido">
+                <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-3">
+                    <li class="nav-item"><a class="nav-link text-uppercase fw-semibold" href="../index.html">Inicio</a></li>
+                    <li class="nav-item"><a class="nav-link text-uppercase fw-semibold" href="../index.html#sabores">Helados</a></li>
+                    <li class="nav-item"><a class="nav-link text-uppercase fw-semibold" href="../index.html#paletas">Paletas</a></li>
+                    <li class="nav-item"><a class="nav-link text-uppercase fw-semibold" href="producto.html?id=1">Ver producto</a></li>
+                    <li class="nav-item"><a class="nav-link text-uppercase fw-semibold" href="pago.html">Pasarela de pago</a></li>
+                    <li class="nav-item" id="nav-usuario" style="display: none;"><a class="nav-link text-uppercase fw-semibold" href="usuario.html">Mi Perfil</a></li>
+                    <li class="nav-item" id="nav-admin" style="display: none;"><a class="nav-link text-uppercase fw-semibold text-warning active" href="admin.html">Admin</a></li>
+                </ul>
+                <div class="d-flex align-items-center gap-3 mt-3 mt-lg-0 justify-content-start justify-content-lg-end flex-wrap">
+                    <span id="session-label" class="small text-muted d-none d-lg-inline"></span>
+                    <img src="../assets/img/usuario.png" id="login-btn" class="icon" title="Iniciar Sesión" width="24" height="24" style="cursor: pointer;" role="button" tabindex="0">
+                    <button type="button" id="logout-btn" class="btn btn-sm btn-outline-danger logout-btn" style="display: none;">Cerrar sesión</button>
+                    <img src="../assets/img/carrito.png" id="cart-btn" class="icon" title="Carrito de Compras" width="24" height="24" style="cursor: pointer;" role="button" tabindex="0">
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container py-5 mt-4" style="min-height: 60vh;">
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="../index.html">Inicio</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Administración</li>
+            </ol>
+        </nav>
+
+        <h1 class="display-6 fw-bold mb-2">Panel de Administración</h1>
+        <p class="text-muted mb-4">Agrega nuevos sabores al catálogo o actualiza las cantidades de stock en tiempo real.</p>
+
+        <div id="admin-contenido">
+            <div class="row g-4">
+                <!-- Formulario de creación -->
+                <div class="col-lg-4">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body p-4">
+                            <h2 class="h5 fw-bold mb-3">Agregar Nuevo Producto</h2>
+                            <form id="admin-product-form">
+                                <div class="mb-3">
+                                    <label for="prod-name" class="form-label">Nombre del sabor *</label>
+                                    <input type="text" id="prod-name" class="form-control" maxlength="80" placeholder="Ej: Helado de Lúcuma" required>
+                                </div>
+
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <label for="prod-category" class="form-label">Categoría *</label>
+                                        <select id="prod-category" class="form-select" required>
+                                            <option value="helado">Helado</option>
+                                            <option value="paleta">Paleta</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-6">
+                                        <label for="prod-price" class="form-label">Precio (CLP) *</label>
+                                        <input type="number" id="prod-price" class="form-control" min="0" step="10" placeholder="4500" required>
+                                    </div>
+                                </div>
+
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <label for="prod-stock" class="form-label">Stock inicial (kg) *</label>
+                                        <input type="number" id="prod-stock" class="form-control" min="0" step="0.5" value="15" required>
+                                    </div>
+                                    <div class="col-6">
+                                        <label for="prod-tag" class="form-label">Etiqueta (opcional)</label>
+                                        <input type="text" id="prod-tag" class="form-control" placeholder="Nuevo">
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="prod-image" class="form-label">Imagen del catálogo</label>
+                                    <select id="prod-image" class="form-select mb-2">
+                                        <option value="./assets/img/hCookiesCream.png">Helado Cookies & Cream</option>
+                                        <option value="./assets/img/hFrutosRojos.png">Helado Frutos del Bosque</option>
+                                        <option value="./assets/img/hChocolate.png">Helado Chocolate</option>
+                                        <option value="./assets/img/ChocolateVainillaFrambuesa.png">Helado Chocolate Vainilla Frambuesa</option>
+                                        <option value="./assets/img/VasoDeheladoDeMora.png">Vaso Helado de Mora</option>
+                                        <option value="./assets/img/PistachoChocolateVainillaFrutilla.png">Helado Pistacho Mix</option>
+                                        <option value="./assets/img/paletaFresa.png">Paleta de Fresa</option>
+                                        <option value="./assets/img/paletaMango.png">Paleta de Mango</option>
+                                        <option value="./assets/img/frambuesaPaleta.png">Paleta de Frambuesa</option>
+                                        <option value="./assets/img/MoraPaleta.png">Paleta de Mora</option>
+                                        <option value="./assets/img/paleta5090.png">Paleta RTX 5090</option>
+                                    </select>
+                                    <input type="text" id="prod-image-custom" class="form-control form-control-sm" placeholder="O ingresa ruta personalizada (./assets/img/...)">
+                                </div>
+
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" id="prod-visible" checked>
+                                    <label class="form-check-label small" for="prod-visible">
+                                        Mostrar inicialmente en portada
+                                    </label>
+                                </div>
+
+                                <button type="submit" class="btn btn-solid w-100">Guardar Producto</button>
+                                <p id="admin-form-status" class="small mt-3 mb-0" role="status"></p>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabla de inventario actual -->
+                <div class="col-lg-8">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body p-4">
+                            <h2 class="h5 fw-bold mb-3">Inventario Actual (SQLite)</h2>
+                            <div class="table-responsive">
+                                <table class="table align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Producto</th>
+                                            <th>Categoría</th>
+                                            <th>Precio</th>
+                                            <th>Stock</th>
+                                            <th class="text-end">Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="admin-products-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer id="contacto" class="bg-dark text-white py-5 mt-5">
+        <div class="container text-center">
+            <p class="text-secondary mb-0">&copy; 2026 Frío Natural. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <div id="cartModal" class="modal">
+        <div class="modal-content cart-content">
+            <span class="close-modal" id="closeCart">&times;</span>
+            <h2>Tu Carrito</h2>
+            <div class="cart-items-container"><p class="empty-cart-msg">Tu carrito está vacío.</p></div>
+            <div class="cart-footer">
+                <div class="cart-total">Total: <span>$0 CLP</span></div>
+                <button id="checkout-btn" class="btn btn-solid w-100">Proceder al pago</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../vendor/bootstrap.bundle.min.js"></script>
+    <script src="../js/api.js?v=4"></script>
+    <script src="../js/matias.js?v=4"></script>
+    <script src="../js/tienda.js?v=4"></script>
+</body>
+
+</html>
