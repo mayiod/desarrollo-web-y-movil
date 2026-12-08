@@ -1,0 +1,61 @@
+
+=== PREPARACION ===
+
+
+=== ARRANQUE ===
+
+
+=== ESTADO SERVICIOS ===
+SERVICE             STATUS          PORTS
+analytics-service   Up 9 seconds    
+api-gateway         Up 8 seconds    0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+clients-service     Up 10 seconds   
+frontend            Up 8 seconds    0.0.0.0:8080->80/tcp, [::]:8080->80/tcp
+graphql-service     Up 9 seconds    
+inventory-service   Up 9 seconds    
+orders-service      Up 9 seconds    
+payment-provider    Up 9 seconds    
+payments-service    Up 9 seconds    
+vault-dev           Up 10 seconds   8200/tcp
+
+=== P01 login valido ===
+HTTP 200; cookie HttpOnly=True
+
+=== P01 login invalido ===
+HTTP 401 (esperado 401)
+
+=== P01 catalogo real ===
+HTTP 200; productos=11; primer stock=12.0
+
+=== P02 rechazo stock ===
+HTTP 409 (esperado 409): Stock insuficiente para el producto 8
+
+=== P02 pedido creado ===
+HTTP 201; id=5; total=5600; precio servidor=2800
+
+=== P02 pago firmado ===
+HTTP 200; {"id": "029daea0-dd48-4141-9e86-b1b5b6accecf", "pedido_id": 5, "monto": 5600, "estado": "aprobado", "confirmado": true}
+
+=== P04 GraphQL perfil ===
+HTTP 200; {"data": {"misPedidos": [{"id": 1, "total": 16500, "estado": "pagado", "detalles": [{"cantidad": 2, "flavorId": 1, "product": {"name": "Cookies & Cream"}}, {"cantidad": 3, "flavorId": 7, "product": {"name": "Paleta Rellena de Fresa"}}]}, {"id": 5, "total": 5600, "estado": "pagado", "detalles": [{"cantidad": 2, "flavorId": 8, "product": {"name": "Paleta de Mango"}}]}]}}
+
+=== P03 pedido ajeno ===
+HTTP 404 (esperado 404)
+
+=== P02 callback firma invalida ===
+HTTP 403 (esperado 403)
+
+=== P03 login admin ===
+HTTP 200; roles introspect pendiente
+
+=== P02 persistencia pedido ===
+[(5, 'USR-001', 5600, 'pagado')]
+
+=== P02 persistencia pago ===
+[(5, 5600, 'aprobado', 1)]
+
+=== P05 analitica gRPC ===
+[(5, 5600)]
+
+=== P02 stock tras reserva ===
+[(8, 5.5)]

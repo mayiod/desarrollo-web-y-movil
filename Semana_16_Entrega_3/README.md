@@ -1,6 +1,8 @@
-# Entrega 3 v2 — Heladería Frío Natural
+# Entrega 3 — Heladería Frío Natural
 
-Versión de la Entrega 3 con la arquitectura distribuida completada. El código de la entrega original permanece en `../entrega final/`; este directorio es una copia de trabajo independiente.
+**Versión evaluada:** rama `main`, commit `cc95e38` (`git reset --hard cc95e38` reproduce el estado entregado).
+
+Aplicación integrada: frontend responsivo con catálogo de stock real, perfil con pedidos agregados por GraphQL y panel de administración; backend distribuido con API Gateway, Clients, Inventory, Orders, Payments, GraphQL y Analytics. El código de la Entrega 2 permanece en `../entrega final/`.
 
 ## Qué cambió respecto de `entrega final`
 
@@ -23,9 +25,19 @@ docker compose ps
 
 Frontend: http://localhost:8080 · Gateway: http://localhost:8000
 
-## Documentos
+## Documentos de la Evaluación 3
 
-- `EVIDENCIAS.md` — checklist de 14 puntos y evidencias generadas.
+- `INFORME_E3.md` — caso, línea base, alcance, indicadores, conclusiones y aportes.
+- `PROTOCOLO_PRUEBAS.md` — criterios y 13 fichas de prueba definidas antes de ejecutar.
+- `REGISTRO_EJECUCIONES.md` — RUN01, RUN02, incidencia INC-01 y conteos.
+- `MATRIZ_TRAZABILIDAD.md` — requisito → flujo → prueba → ejecución → evidencia → conclusión.
+- `INDICE_EVIDENCIAS_E3.md` — índice de evidencias con IDs.
+- `BITACORA_INTEGRACION.md` — incrementos, commits y regresión.
+- `GUION_DEFENSA_E3.md` — guion de grabación con los pasos ya ejecutados y el pendiente móvil.
+
+## Documentos de arquitectura
+
+- `EVIDENCIAS.md` — checklist de 14 puntos de la recuperación (historial).
 - `arquitectura.dsl` — modelo C4 y flujo dinámico del pago.
 - `docs/ADR-001-analitica-y-grpc.md` — decisión, carga y mediciones.
 - `backend/README.md` — servicios, puertos, comandos y limitaciones.

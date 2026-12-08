@@ -1,0 +1,13 @@
+﻿orders-service-1  | INFO:     Started server process [1]
+orders-service-1  | INFO:     Waiting for application startup.
+orders-service-1  | INFO:     Application startup complete.
+orders-service-1  | INFO:     Uvicorn running on http://0.0.0.0:9300 (Press CTRL+C to quit)
+orders-service-1  | 2026-12-08 23:01:23 [WARNING] [Orders Service] Reserva rechazada para pedido 4 (HTTP 409); pedido eliminado
+orders-service-1  | INFO:     172.18.0.10:53852 - "POST /orders HTTP/1.1" 409 Conflict
+orders-service-1  | 2026-12-08 23:01:23 [INFO] [Orders Service] Pedido 5 creado: total oficial 5600 calculado desde Inventory
+orders-service-1  | INFO:     172.18.0.10:53858 - "POST /orders HTTP/1.1" 201 Created
+orders-service-1  | INFO:     172.18.0.9:51454 - "GET /orders/5 HTTP/1.1" 200 OK
+orders-service-1  | 2026-12-08 23:01:23 [INFO] [Orders Service] Pedido 5 confirmado como pagado
+orders-service-1  | INFO:     172.18.0.9:51464 - "POST /orders/5/confirm HTTP/1.1" 200 OK
+orders-service-1  | INFO:     172.18.0.7:51978 - "GET /orders HTTP/1.1" 200 OK
+orders-service-1  | INFO:     172.18.0.10:53860 - "GET /orders/2 HTTP/1.1" 404 Not Found

@@ -1,0 +1,12 @@
+﻿payments-service-1  | INFO:     Started server process [1]
+payments-service-1  | INFO:     Waiting for application startup.
+payments-service-1  | INFO:     Application startup complete.
+payments-service-1  | INFO:     Uvicorn running on http://0.0.0.0:9400 (Press CTRL+C to quit)
+payments-service-1  | 2026-12-08 23:01:23 [INFO] [Payments Service] Intenci├│n de pago 029daea0-dd48-4141-9e86-b1b5b6accecf creada por ana por $5600
+payments-service-1  | 2026-12-08 23:01:23 [INFO] [Payments Service] Pago 029daea0-dd48-4141-9e86-b1b5b6accecf aprobado por callback firmado del proveedor
+payments-service-1  | INFO:     172.18.0.6:43288 - "POST /payments/callback HTTP/1.1" 200 OK
+payments-service-1  | 2026-12-08 23:01:23 [INFO] [analytics-client] Venta del pedido 5 notificada a anal├¡tica por gRPC
+payments-service-1  | 2026-12-08 23:01:23 [INFO] [Payments Service] Pago 029daea0-dd48-4141-9e86-b1b5b6accecf confirmado y pedido 5 marcado como pagado
+payments-service-1  | INFO:     172.18.0.10:57682 - "POST /payments/5 HTTP/1.1" 200 OK
+payments-service-1  | 2026-12-08 23:01:23 [WARNING] [Payments Service] Callback con firma INVALIDA rechazado
+payments-service-1  | INFO:     172.18.0.10:57684 - "POST /payments/callback HTTP/1.1" 403 Forbidden

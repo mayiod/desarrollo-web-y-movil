@@ -1,0 +1,16 @@
+﻿inventory-service-1  | INFO:     Started server process [1]
+inventory-service-1  | INFO:     Waiting for application startup.
+inventory-service-1  | INFO:     Application startup complete.
+inventory-service-1  | INFO:     Uvicorn running on http://0.0.0.0:9200 (Press CTRL+C to quit)
+inventory-service-1  | INFO:     172.18.0.10:40630 - "GET /products HTTP/1.1" 200 OK
+inventory-service-1  | 2026-12-08 23:01:23 [INFO] [Inventory Service] Reservando stock para pedido 4 solicitado por ana
+inventory-service-1  | 2026-12-08 23:01:23 [WARNING] [Inventory Service] Stock insuficiente para pedido 4 -> Stock insuficiente para el producto 8
+inventory-service-1  | INFO:     172.18.0.8:58738 - "POST /reservations HTTP/1.1" 409 Conflict
+inventory-service-1  | 2026-12-08 23:01:23 [INFO] [Inventory Service] Reservando stock para pedido 5 solicitado por ana
+inventory-service-1  | 2026-12-08 23:01:23 [INFO] [Inventory Service] Reserva confirmada para pedido 5; total calculado 5600
+inventory-service-1  | INFO:     172.18.0.8:58746 - "POST /reservations HTTP/1.1" 200 OK
+inventory-service-1  | 2026-12-08 23:01:23 [INFO] [Inventory Service] Reserva del pedido 5 consumida (1 l├¡neas)
+inventory-service-1  | INFO:     172.18.0.8:58748 - "POST /reservations/5/confirm HTTP/1.1" 200 OK
+inventory-service-1  | INFO:     172.18.0.7:59534 - "GET /products/1 HTTP/1.1" 200 OK
+inventory-service-1  | INFO:     172.18.0.7:59540 - "GET /products/7 HTTP/1.1" 200 OK
+inventory-service-1  | INFO:     172.18.0.7:59548 - "GET /products/8 HTTP/1.1" 200 OK
