@@ -560,25 +560,48 @@ window.FrioTienda = (() => {
 
             const pedidosDiv = byId('usuario-pedidos-lista');
             try {
-                const dataPedidos = await window.FrioApi.orders();
-                const lista = Array.isArray(dataPedidos) ? dataPedidos : (dataPedidos.orders || []);
+                // Agregación real: Orders + Inventory a través del GraphQL Gateway.
+                const respuesta = await window.FrioApi.graphql(`
+                    query MisPedidos {
+                        misPedidos {
+                            id
+                            total
+                            estado
+                            detalles { cantidad flavorId product { name price } }
+                        }
+                    }
+                `);
+                if (respuesta.errors && respuesta.errors.length) {
+                    throw new Error(respuesta.errors[0].message || 'Error en la agregación GraphQL');
+                }
+                const lista = (respuesta.data && respuesta.data.misPedidos) || [];
                 if (!lista.length) {
                     pedidosDiv.innerHTML = '<p class="text-muted small mb-0">Aún no registras pedidos confirmados.</p>';
                 } else {
                     pedidosDiv.innerHTML = `
+                        <p class="small text-muted mb-2">Datos agregados por GraphQL desde <code>orders-service</code> e <code>inventory-service</code>.</p>
                         <ul class="list-group list-group-flush">
-                            ${lista.map((o) => `
+                            ${lista.map((o) => {
+                                const detalle = (o.detalles || []).map((d) => {
+                                    const nombre = d.product ? `${escapeHtml(d.product.name)} x${d.cantidad}` : `Producto #${d.flavorId} x${d.cantidad}`;
+                                    return nombre;
+                                }).join(', ');
+                                return `
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                                    <span>Pedido <strong>#${o.id}</strong> — <span class="badge bg-secondary">${escapeHtml(o.status || o.estado || 'creado')}</span></span>
-                                    <strong>${money(o.total || o.monto || 0)}</strong>
-                                </li>
-                            `).join('')}
+                                    <span>
+                                        Pedido <strong>#${o.id}</strong> — <span class="badge bg-secondary">${escapeHtml(o.estado)}</span>
+                                        <br><small class="text-muted">${detalle}</small>
+                                    </span>
+                                    <strong>${money(o.total)}</strong>
+                                </li>`;
+                            }).join('')}
                         </ul>`;
                 }
-            } catch (_) {
+            } catch (error) {
                 pedidosDiv.innerHTML = `
-                    <div class="alert alert-light border small mb-0">
-                        Sesión verificada contra <code>Clients Service</code> vía <code>API Gateway</code>.
+                    <div class="alert alert-warning small mb-0">
+                        No se pudo agregar los pedidos: ${escapeHtml(error.message)}.
+                        GraphQL depende de Orders e Inventory; no se muestra información parcial como válida.
                     </div>`;
             }
         } catch (error) {

@@ -74,6 +74,29 @@ def test_graphql_exige_paso_por_gateway(monkeypatch):
     assert "errors" in r.json()
 
 
+def test_mis_pedidos_agrega_orders_e_inventory_para_el_perfil(monkeypatch):
+    llamadas = []
+
+    async def falso(method, url, secret, **kwargs):
+        llamadas.append(url)
+        if url.endswith("/orders"):
+            return Respuesta(200, {"orders": [PEDIDO]})
+        if "/products/" in url:
+            return Respuesta(200, PRODUCTO)
+        return Respuesta(200, PEDIDO)
+
+    monkeypatch.setattr(graphql_service, "call_internal", falso)
+    query = "{ misPedidos { id total estado detalles { cantidad product { name } } } }"
+    with TestClient(graphql_service.app) as c:
+        r = c.post("/graphql", json={"query": query}, headers=IDENTIDAD)
+    datos = r.json()["data"]["misPedidos"]
+    assert len(datos) == 1
+    assert datos[0]["total"] == 5600
+    assert datos[0]["detalles"][0]["product"]["name"] == "Paleta de Mango"
+    assert any(url.endswith("/orders") for url in llamadas)
+    assert any("/products/8" in url for url in llamadas)
+
+
 def test_identidad_se_propaga_a_los_servicios(monkeypatch):
     identidades = []
 
